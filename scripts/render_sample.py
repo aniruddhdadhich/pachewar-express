@@ -19,6 +19,7 @@ from app.render.samples import (  # noqa: E402
     BODY_LONG,
     BODY_MEDIUM,
     BODY_SHORT,
+    CATEGORY_SAMPLES,
     CONJUNCT_PROBE,
     sample_pamphlet,
 )
@@ -43,6 +44,8 @@ async def main(render_all: bool) -> None:
         await one("reference_3photo", sample_pamphlet(3), results)
 
         if render_all:
+            for category, build in CATEGORY_SAMPLES.items():
+                await one(f"category_{category.value}", build(), results)
             for n in (1, 2, 4):
                 await one(f"collage_{n}photo", sample_pamphlet(n), results)
             await one("body_short", sample_pamphlet(3, body=BODY_SHORT), results)

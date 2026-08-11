@@ -9,9 +9,13 @@ from PIL import Image
 
 from app.pipeline.glossary import Glossary, Term, TermType
 from app.pipeline.llm import CleanedNews, FakeCleaner
-from app.pipeline.orchestrator import BTN_APPROVE, BTN_CANCEL, BTN_EDIT, Bot
+from app.pipeline.orchestrator import BTN_APPROVE, BTN_CANCEL, BTN_CONFIRM, BTN_EDIT, Bot
 from app.pipeline.session import DraftState, InMemorySessionStore
 from app.pipeline.stt import FakeTranscriber
+from app.publish.facebook import FakeFacebookPublisher
+from app.publish.instagram import FakeInstagramPublisher
+from app.publish.publisher import PublishService
+from app.publish.storage import FakePublicStorage
 from app.render.browser import pool
 from app.render.samples import REF, SAMPLE_ADVERTISER, SAMPLE_REPORTER
 from app.store.media import normalise_photo
@@ -36,7 +40,16 @@ def client() -> FakeWhatsAppClient:
 
 
 @pytest.fixture
-def bot(client: FakeWhatsAppClient) -> Bot:
+def publisher() -> PublishService:
+    return PublishService(
+        storage=FakePublicStorage(),
+        publishers=[FakeInstagramPublisher(), FakeFacebookPublisher()],
+        base_delay=0,  # no sleeping in tests
+    )
+
+
+@pytest.fixture
+def bot(client: FakeWhatsAppClient, publisher: PublishService) -> Bot:
     return Bot(
         wa=client,
         transcriber=FakeTranscriber(),
@@ -44,8 +57,13 @@ def bot(client: FakeWhatsAppClient) -> Bot:
         sessions=InMemorySessionStore(),
         glossary=Glossary(),
         reporter=SAMPLE_REPORTER,
+        publisher=publisher,
         advertiser=SAMPLE_ADVERTISER,
     )
+
+
+def sent_bodies(client: FakeWhatsAppClient) -> str:
+    return "\n".join(s.body or "" for s in client.sent)
 
 
 def inbound(kind: MessageKind, **kw):
@@ -120,8 +138,57 @@ async def test_approve_sends_final_image_and_clears_session(bot: Bot, client: Fa
     await bot.handle(inbound(MessageKind.AUDIO, mid="v", media_id="voice"))
     await bot.handle(inbound(MessageKind.BUTTON, mid="b", button_id=BTN_APPROVE))
 
-    assert "फॉरवर्ड" in client.sent[-1].body  # he forwards to the Channel himself
+    assert "फॉरवर्ड" in sent_bodies(client)  # he forwards to the Channel himself
     assert bot.sessions.get(SENDER).state is DraftState.IDLE
+
+
+async def test_crime_story_demands_confirmation_before_publishing(
+    bot: Bot, client: FakeWhatsAppClient
+):
+    """He owns defamation risk; a crime story gets one deliberate confirm."""
+    from app.render.models import Category
+
+    class CrimeCleaner(FakeCleaner):
+        async def clean(self, transcript: str, max_words: int = 120) -> CleanedNews:
+            base = await super().clean(transcript, max_words)
+            return base.model_copy(update={"category": Category.CRIME})
+
+    bot.cleaner = CrimeCleaner(Glossary())
+    await send_photos(bot, 1)
+    await bot.handle(inbound(MessageKind.AUDIO, mid="v", media_id="voice"))
+
+    images_before = len([s for s in client.sent if s.kind == "image"])
+    await bot.handle(inbound(MessageKind.BUTTON, mid="b", button_id=BTN_APPROVE))
+
+    assert "पुष्ट" in client.sent[-1].body
+    assert bot.sessions.get(SENDER).state is DraftState.AWAITING_CONFIRM
+    assert len([s for s in client.sent if s.kind == "image"]) == images_before, (
+        "crime story published without confirmation"
+    )
+
+    await bot.handle(inbound(MessageKind.BUTTON, mid="b2", button_id=BTN_CONFIRM))
+    assert "फॉरवर्ड" in sent_bodies(client)
+    assert bot.sessions.get(SENDER).state is DraftState.IDLE
+
+
+async def test_card_category_from_llm_falls_back_to_general(
+    bot: Bot, client: FakeWhatsAppClient
+):
+    """A voice note can't carry condolence data, so the category must not stick
+    and blow up validation mid-conversation."""
+    from app.render.models import Category
+
+    class CardCleaner(FakeCleaner):
+        async def clean(self, transcript: str, max_words: int = 120) -> CleanedNews:
+            base = await super().clean(transcript, max_words)
+            return base.model_copy(update={"category": Category.SHRADDHANJALI})
+
+    bot.cleaner = CardCleaner(Glossary())
+    await send_photos(bot, 1)
+    await bot.handle(inbound(MessageKind.AUDIO, mid="v", media_id="voice"))
+
+    assert any(s.kind == "image" for s in client.sent)
+    assert bot.sessions.get(SENDER).state is DraftState.AWAITING_APPROVAL
 
 
 async def test_cancel_discards(bot: Bot, client: FakeWhatsAppClient):
@@ -241,3 +308,80 @@ def test_exif_rotation_is_baked_into_pixels():
     out = Image.open(io.BytesIO(normalise_photo(buf.getvalue())))
     assert out.size == (50, 100), "rotation was not applied"
     assert not out.getexif().get(274), "EXIF orientation should be stripped"
+
+
+# ── webhook idempotency ──────────────────────────────────────────────────────
+
+
+def test_duplicate_message_ids_are_rejected():
+    """Meta redelivers on slow replies; one voice note must not become two
+    pamphlets."""
+    from app.whatsapp.dedupe import SeenMessages
+
+    seen = SeenMessages()
+    assert seen.check_and_add("wamid.ABC")
+    assert not seen.check_and_add("wamid.ABC")
+    assert seen.check_and_add("wamid.XYZ")
+
+
+def test_dedupe_window_is_bounded():
+    from app.whatsapp.dedupe import SeenMessages
+
+    seen = SeenMessages(capacity=10)
+    for n in range(50):
+        seen.check_and_add(f"m{n}")
+    assert len(seen) == 10
+    assert seen.check_and_add("m0"), "oldest id should have been evicted"
+    assert not seen.check_and_add("m49"), "newest id must still be remembered"
+
+
+def test_missing_message_id_is_not_deduped():
+    from app.whatsapp.dedupe import SeenMessages
+
+    seen = SeenMessages()
+    assert seen.check_and_add("")
+    assert seen.check_and_add("")
+
+
+async def test_learning_only_happens_on_a_correction(bot: Bot):
+    """Learning every name in every story fills the glossary with job titles."""
+    # Empty, not seeded — the seed already knows पचेवर, so re-adding it is
+    # correctly a no-op and would hide the growth this test is checking for.
+    bot.glossary = Glossary([])
+    before = len(bot.glossary)
+    await send_photos(bot, 1)
+    await bot.handle(inbound(MessageKind.AUDIO, mid="v", media_id="voice"))
+    after_first_render = len(bot.glossary)
+    assert after_first_render == before, "a plain render must not add names"
+
+    await bot.handle(inbound(MessageKind.BUTTON, mid="b", button_id=BTN_EDIT))
+    await bot.handle(inbound(MessageKind.TEXT, mid="c", text="नाम पचेवर है"))
+    assert len(bot.glossary) > before, "a correction should teach the glossary"
+
+
+def test_job_titles_are_not_learned_as_names():
+    from app.pipeline.orchestrator import _looks_like_a_proper_noun
+
+    assert not _looks_like_a_proper_noun("मंत्री")
+    assert not _looks_like_a_proper_noun("एसडीएम")
+    assert not _looks_like_a_proper_noun("ग्राम पंचायत")
+    assert _looks_like_a_proper_noun("कन्हैयालाल चौधरी")
+    assert _looks_like_a_proper_noun("पचेवर")
+
+
+async def test_new_photos_after_a_pamphlet_start_a_fresh_story(
+    bot: Bot, client: FakeWhatsAppClient
+):
+    """At 5-10 items a day he moves straight to the next story. New photos must
+    not be appended to the pamphlet already awaiting approval."""
+    await send_photos(bot, 3)
+    await bot.handle(inbound(MessageKind.AUDIO, mid="v", media_id="voice"))
+    assert bot.sessions.get(SENDER).state is DraftState.AWAITING_APPROVAL
+
+    await bot.handle(inbound(MessageKind.IMAGE, mid="new", media_id="photo_1"))
+
+    draft = bot.sessions.get(SENDER)
+    assert draft.state is DraftState.COLLECTING
+    assert len(draft.photos) == 1, "old story's photos leaked into the new one"
+    assert draft.news is None and draft.transcript is None
+    assert "नई खबर" in sent_bodies(client)

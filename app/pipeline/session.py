@@ -22,6 +22,7 @@ class DraftState(StrEnum):
     COLLECTING = "collecting"          # photos received, waiting on the voice note
     AWAITING_APPROVAL = "awaiting_approval"
     AWAITING_CORRECTION = "awaiting_correction"
+    AWAITING_CONFIRM = "awaiting_confirm"    # crime story naming an individual
 
 
 @dataclass

@@ -1,5 +1,6 @@
 {# Photo collage. Layout variant is chosen by photo count (1-4).
    3-photo is the reference layout: two stacked left, one tall right. #}
+{% if p.photo_count %}
 <div class="collage collage--{{ p.photo_count }}">
   {% for photo in p.item.photos %}
   <div class="cell">
@@ -10,3 +11,4 @@
   <div class="chip">{{ p.item.location_tag }}</div>
   {% endif %}
 </div>
+{% endif %}

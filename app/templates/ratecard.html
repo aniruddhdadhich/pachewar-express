@@ -1,0 +1,108 @@
+{# Printable / WhatsApp-shareable rate card. He sells ads already — this exists
+   so the product has defined names and prices he can point at. #}
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<title>{{ reporter.brand_name }} — विज्ञापन दरें</title>
+<style>{% include "static/css/pamphlet.css" %}</style>
+<style>
+  .rc {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 18px var(--gutter);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    overflow: hidden;
+  }
+  .rc__lead {
+    color: var(--white);
+    font-size: 28px;
+    line-height: 1.4;
+    text-align: center;
+    padding-bottom: 4px;
+  }
+  .rc__slot {
+    flex: 1;               /* slots share the page instead of leaving a void */
+    border: 3px solid rgba(255, 255, 255, 0.22);
+    border-left: 10px solid var(--yellow);
+    padding: 14px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 18px;
+  }
+  .rc__name { color: var(--yellow); font-weight: 900; font-size: 36px; line-height: 1.15; }
+  .rc__desc { color: var(--white); font-weight: 400; font-size: 24px; line-height: 1.35; opacity: .9; }
+  .rc__price { color: var(--white); font-weight: 900; font-size: 44px; white-space: nowrap; text-align: right; }
+  .rc__period { display: block; font-size: 20px; font-weight: 700; color: var(--amber); }
+  .rc__foot {
+    margin-top: auto;
+    text-align: center;
+    color: var(--amber);
+    font-weight: 700;
+    font-size: 26px;
+    line-height: 1.4;
+  }
+</style>
+</head>
+<body>
+
+<div id="pamphlet" class="theme-general">
+
+  <div class="strip">
+    <div class="strip__tagline">{{ reporter.tagline }}</div>
+    <div class="strip__brand">{{ reporter.brand_name }}</div>
+  </div>
+
+  <div class="datebar">
+    <div class="datebar__date">विज्ञापन दर सूची</div>
+    <div class="datebar__news">{{ reporter.brand_suffix }}</div>
+  </div>
+
+  <div class="headlines">
+    <div class="headlines__word headlines__word--hi">विज्ञापन दरें</div>
+  </div>
+
+  <div class="rc">
+    {# Names only the channels that actually publish today. Promising an
+       advertiser reach we don't have is a claim he'd have to take back. #}
+    <div class="rc__lead">आपका विज्ञापन प्रतिदिन हजारों लोगों तक — {{ reach }} पर।</div>
+
+    {% for slot in slots %}
+    <div class="rc__slot">
+      <div>
+        <div class="rc__name">{{ slot.name }}</div>
+        <div class="rc__desc">{{ slot.description }}</div>
+      </div>
+      <div class="rc__price">
+        ₹{{ '{:,}'.format(slot.rate) }}
+        <span class="rc__period">{{ slot.period }}</span>
+      </div>
+    </div>
+    {% endfor %}
+
+    <div class="rc__foot">
+      दरें उदाहरण हेतु — अंतिम दरें संपादक द्वारा निर्धारित<br>
+      संपर्क: {{ reporter.name }} · {{ reporter.phone }} · {{ reporter.place }}
+    </div>
+  </div>
+
+  <div class="reporter">
+    <img class="reporter__photo" src="{{ reporter.photo }}" alt="">
+    {% include "partials/_socials.html" %}
+    <div class="reporter__line">
+      {{ reporter.name }} ({{ reporter.designation }}) {{ reporter.place }}
+      <span class="reporter__phone">{{ reporter.phone }}</span>
+    </div>
+    <div class="starburst"><span>{{ reporter.badge_text }}</span></div>
+  </div>
+
+  {% if reporter.channel_link %}
+  <div class="channel">व्हाट्सएप चैनल से जुड़ें → {{ reporter.channel_link }}</div>
+  {% endif %}
+
+</div>
+</body>
+</html>

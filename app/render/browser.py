@@ -33,6 +33,11 @@ class BrowserPool:
                 "--allow-file-access-from-files",
                 "--font-render-hinting=none",
                 "--disable-lcd-text",
+                # Standard container hardening: /dev/shm defaults to 64MB in
+                # Docker and PaaS hosts don't let you raise it, so keep Chromium
+                # off shared memory. Verified rendering at 512MB with these.
+                "--disable-dev-shm-usage",
+                "--disable-gpu",
             ],
         )
         self._context = await self._browser.new_context(

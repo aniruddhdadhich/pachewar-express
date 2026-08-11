@@ -1,0 +1,36 @@
+# Render Blueprint. Free tier is enough: the container measures ~195MB against
+# a 512MB limit, verified locally under that exact cap.
+#
+# The free plan spins down after ~15 minutes idle, and a cold start costs the
+# reporter roughly a minute of waiting plus any in-flight draft. See
+# keep-warm.md — a 10-minute ping keeps it up inside the free 750 hours/month.
+
+services:
+  - type: web
+    name: pamphlet-bot
+    runtime: docker
+    plan: free
+    region: singapore          # closest to Rajasthan of Render's regions
+    healthCheckPath: /health
+    autoDeploy: false          # deploy deliberately, not on every push
+
+    envVars:
+      # Set these in the Render dashboard — never commit them.
+      - key: WA_TOKEN
+        sync: false
+      - key: WA_PHONE_NUMBER_ID
+        sync: false
+      - key: WA_VERIFY_TOKEN
+        sync: false
+      - key: WA_APP_SECRET
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      # Distribution stays Channel-only until these are deliberately flipped.
+      - key: ENABLE_INSTAGRAM
+        value: "false"
+      - key: ENABLE_FACEBOOK
+        value: "false"

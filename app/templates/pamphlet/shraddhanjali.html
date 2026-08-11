@@ -1,0 +1,29 @@
+{# `shraddhanjali` — condolence card. High revenue and the most-shared format in
+   rural WhatsApp, so it gets a dedicated layout: no collage, one portrait. #}
+{% extends "base.html" %}
+{% set c = p.item.condolence %}
+
+{% block banner_class %}headlines__word--hi{% endblock %}
+{% block banner_word %}श्रद्धांजलि{% endblock %}
+
+{% block main %}
+<div class="card">
+  <div class="card__om">ॐ शांति</div>
+  <img class="card__portrait" src="{{ c.portrait }}" alt="">
+  <div class="card__name">{{ c.person_name }}</div>
+
+  {% if c.age or c.passed_on %}
+  <div class="card__meta">
+    {%- if c.age %}आयु {{ c.age }} वर्ष{% endif -%}
+    {%- if c.age and c.passed_on %} · {% endif -%}
+    {%- if c.passed_on %}निधन {{ c.passed_on.strftime('%d-%m-%Y') }}{% endif -%}
+  </div>
+  {% endif %}
+
+  <div class="card__text js-fit-body">{{ p.item.body }}</div>
+
+  {% if c.submitted_by %}
+  <div class="card__from">भावपूर्ण श्रद्धांजलि — {{ c.submitted_by }}</div>
+  {% endif %}
+</div>
+{% endblock %}

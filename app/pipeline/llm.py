@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 
 from app.config import settings
 from app.pipeline.glossary import Glossary, glossary as default_glossary
-from app.render.models import Category
+from app.render.models import NEWS_CATEGORIES, Category
 
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
@@ -25,9 +25,11 @@ RESPONSE_SCHEMA = {
     "properties": {
         "headline": {"type": "string"},
         "body": {"type": "string"},
+        # Only news-shaped categories: a voice note cannot carry the structured
+        # data a condolence card or a price table needs.
         "category": {
             "type": "string",
-            "enum": [c.value for c in Category],
+            "enum": [c.value for c in NEWS_CATEGORIES],
         },
         "location_tag": {"type": "string"},
         "names_used": {"type": "array", "items": {"type": "string"}},
@@ -44,8 +46,7 @@ SYSTEM_PROMPT = """तुम एक हिंदी स्थानीय सम
    ("हां तो", "जी", दोहराव)। तथ्य मत जोड़ो जो ट्रांसक्रिप्ट में नहीं हैं।
 3. नाम-सूची नीचे दी गई है। ट्रांसक्रिप्ट में गलत सुने गए नामों को इस सूची से ठीक करो।
    सूची में न हो तो जैसा है वैसा छोड़ दो — नाम कभी मत गढ़ो।
-4. category इनमें से चुनो: general, crime, politics, shraddhanjali, badhai,
-   mandi_bhav, vacancy.
+4. category इनमें से चुनो: general, crime, politics.
 5. location_tag: वह गाँव/कस्बा जहाँ घटना हुई, एक-दो शब्द।
 
 नाम-सूची:

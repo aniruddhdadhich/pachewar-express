@@ -6,6 +6,7 @@ accent markedly better, which is the entire input surface for this system.
 
 from __future__ import annotations
 
+import base64
 from typing import Protocol
 
 import httpx
@@ -13,6 +14,9 @@ import httpx
 from app.config import settings
 
 SARVAM_URL = "https://api.sarvam.ai/speech-to-text"
+GEMINI_AUDIO_URL = (
+    "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+)
 
 
 class Transcriber(Protocol):
@@ -36,6 +40,54 @@ class SarvamTranscriber:
             return response.json()["transcript"].strip()
 
 
+class GeminiTranscriber:
+    """Gemini 2.x Flash accepts audio natively, so it can do the job Sarvam does
+    without a second vendor or a second key.
+
+    Kept as a plain Transcriber (audio -> text) rather than folded into the
+    cleanup call, because the pipeline needs the raw transcript: a correction
+    re-runs cleanup on `transcript + सुधार`, with no audio in hand.
+
+    Sarvam was chosen for Rajasthani-accented Hindi and stays available — run
+    both on his real voice notes before settling on either.
+    """
+
+    PROMPT = (
+        "इस ऑडियो को हिंदी (देवनागरी) में अक्षरशः लिखो। "
+        "कोई अनुवाद, सारांश, टिप्पणी या विराम-सुधार मत जोड़ो। "
+        "सिर्फ़ बोला गया पाठ लौटाओ।"
+    )
+
+    def __init__(self, api_key: str, model: str) -> None:
+        self._key = api_key
+        self._model = model
+
+    async def transcribe(self, audio: bytes, mime_type: str = "audio/ogg") -> str:
+        payload = {
+            "contents": [
+                {
+                    "parts": [
+                        {"inline_data": {"mime_type": mime_type,
+                                         "data": base64.b64encode(audio).decode()}},
+                        {"text": self.PROMPT},
+                    ]
+                }
+            ],
+            "generationConfig": {"temperature": 0.0},
+        }
+        async with httpx.AsyncClient(timeout=120) as client:
+            response = await client.post(
+                GEMINI_AUDIO_URL.format(model=self._model),
+                headers={"x-goog-api-key": self._key},
+                json=payload,
+            )
+            response.raise_for_status()
+            candidates = response.json().get("candidates") or []
+            if not candidates:
+                raise RuntimeError("Gemini returned no transcript (audio may be unsupported)")
+            return candidates[0]["content"]["parts"][0]["text"].strip()
+
+
 class FakeTranscriber:
     """Stands in for Sarvam. Deliberately returns messy, run-on speech with a
     mangled place name, because that is what the LLM cleanup step must fix."""
@@ -55,6 +107,13 @@ class FakeTranscriber:
 
 
 def get_transcriber() -> Transcriber:
-    if settings.use_fake_stt:
+    """Sarvam if provisioned, else Gemini audio, else the fake. This ordering
+    means the MVP runs on one Gemini key, and adding a Sarvam key later switches
+    transcription over without touching any other code."""
+    if settings.force_fakes:
         return FakeTranscriber()
-    return SarvamTranscriber(settings.sarvam_api_key, settings.sarvam_model)
+    if settings.sarvam_api_key:
+        return SarvamTranscriber(settings.sarvam_api_key, settings.sarvam_model)
+    if settings.gemini_api_key:
+        return GeminiTranscriber(settings.gemini_api_key, settings.gemini_model)
+    return FakeTranscriber()

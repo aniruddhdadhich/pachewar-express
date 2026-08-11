@@ -1,0 +1,19 @@
+{# `badhai` — birthday / anniversary / congratulation card. Paid template work
+   with zero reporting effort. Portrait is optional. #}
+{% extends "base.html" %}
+{% set b = p.item.badhai %}
+
+{% block banner_class %}headlines__word--hi{% endblock %}
+{% block banner_word %}हार्दिक बधाई{% endblock %}
+
+{% block main %}
+<div class="card">
+  {% if b.portrait %}<img class="card__portrait" src="{{ b.portrait }}" alt="">{% endif %}
+  <div class="card__name">{{ b.person_name }}</div>
+  <div class="card__meta">{{ b.occasion }}</div>
+  <div class="card__text js-fit-body">{{ p.item.body }}</div>
+  {% if b.from_whom %}
+  <div class="card__from">शुभकामनाएं — {{ b.from_whom }}</div>
+  {% endif %}
+</div>
+{% endblock %}

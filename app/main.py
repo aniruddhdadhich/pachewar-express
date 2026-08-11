@@ -10,6 +10,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.admin.routes import router as admin_router
 from app.config import settings
 from app.pipeline.orchestrator import Bot
 from app.render.browser import pool
@@ -35,6 +36,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Malpura Pamphlet Bot", lifespan=lifespan)
 app.include_router(webhook_router)
+app.include_router(admin_router)
 
 
 @app.get("/health")
@@ -45,6 +47,9 @@ async def health() -> dict[str, object]:
             "whatsapp": settings.use_fake_whatsapp,
             "stt": settings.use_fake_stt,
             "llm": settings.use_fake_llm,
+            "storage": settings.use_fake_storage,
         },
+        # Empty means Channel-only: he forwards the image by hand.
+        "auto_publish_to": settings.active_platforms,
         "missing_credentials": settings.missing_credentials(),
     }

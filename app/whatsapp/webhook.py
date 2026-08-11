@@ -8,6 +8,7 @@ from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, Request, 
 
 from app.config import settings
 from app.whatsapp.client import verify_signature
+from app.whatsapp.dedupe import seen_messages
 from app.whatsapp.types import parse_webhook
 
 log = logging.getLogger(__name__)
@@ -43,6 +44,11 @@ async def receive(
     # and a retry would re-process the same voice note.
     bot = request.app.state.bot
     for msg in messages:
+        # Meta redelivers on slow replies; the same voice note must not become
+        # two pamphlets.
+        if not seen_messages.check_and_add(msg.message_id):
+            log.info("duplicate %s from %s — ignored", msg.message_id, msg.sender)
+            continue
         log.info("inbound %s from %s", msg.kind, msg.sender)
         background.add_task(_safely_handle, bot, msg)
 

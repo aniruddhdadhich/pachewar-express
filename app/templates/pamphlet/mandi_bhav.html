@@ -1,0 +1,32 @@
+{# `mandi_bhav` — daily crop prices. Auto-generated, no reporter effort, no
+   photos. This is what makes the channel a daily habit on days with no news. #}
+{% extends "base.html" %}
+
+{% block banner_class %}headlines__word--hi{% endblock %}
+{% block banner_word %}आज का मंडी भाव{% endblock %}
+
+{% block main %}
+<div class="headline">
+  <div class="headline__text js-fit-headline">{{ p.item.headline }}</div>
+</div>
+
+<div class="mandi">
+ <div class="mandi__inner js-fit-table">
+  <table>
+    <thead>
+      <tr><th>फसल</th><th>न्यूनतम</th><th>अधिकतम</th></tr>
+    </thead>
+    <tbody>
+      {% for row in p.item.mandi_rows %}
+      <tr>
+        <td>{{ row.crop }}</td>
+        <td>₹{{ '{:,}'.format(row.min_price) }}</td>
+        <td>₹{{ '{:,}'.format(row.max_price) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="mandi__note">भाव प्रति क्विंटल · मंडी सूत्रों के अनुसार</div>
+ </div>
+</div>
+{% endblock %}

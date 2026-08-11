@@ -5,7 +5,18 @@
       "Bash(.venv/bin/python scripts/render_sample.py)",
       "Bash(.venv/bin/python scripts/render_sample.py --all)",
       "Bash(python3 -c ' *)",
-      "Bash(shasum -a 256 out/pipeline/step_*.png)"
+      "Bash(shasum -a 256 out/pipeline/step_*.png)",
+      "Bash(.venv/bin/python -c ' *)",
+      "Bash(.venv/bin/python -m pytest -q)",
+      "Bash(docker exec pamphlet-test python -c ' *)",
+      "Bash(docker stats *)",
+      "Bash(docker rm *)",
+      "Bash(docker run *)",
+      "Bash(docker exec pamphlet-shm python -c ' *)",
+      "Bash(echo \"exit: $?\")",
+      "Bash(docker exec *)",
+      "Bash(docker exec iso python -c ' *)",
+      "Bash(git check-ignore *)"
     ]
   }
 }

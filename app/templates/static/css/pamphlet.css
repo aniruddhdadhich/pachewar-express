@@ -50,6 +50,41 @@
   --gutter: 10px;
 }
 
+/* ── Category palettes ───────────────────────────────────────────────────────
+   Custom properties cascade per element, so redefining them on #pamphlet
+   recolours the whole subtree without touching a single layout rule. */
+
+.theme-crime {
+  --red: #7f0000; --red-deep: #4a0000;
+  --navy: #150609; --navy-bar: #1c0809;
+  --yellow: #ffcc4d; --amber: #c62828;
+}
+.theme-politics {
+  --red: #e05a00; --red-deep: #a33f00;
+  --navy: #0b1c3a; --navy-bar: #0e2246;
+  --yellow: #ffd54f; --amber: #ffa726;
+}
+.theme-shraddhanjali {
+  --red: #3f3f46; --red-deep: #27272a;
+  --navy: #18181b; --navy-bar: #111113;
+  --yellow: #e4e4e7; --amber: #a1a1aa;
+}
+.theme-badhai {
+  --red: #c2185b; --red-deep: #880e4f;
+  --navy: #3b0a45; --navy-bar: #2a0733;
+  --yellow: #ffe082; --amber: #ffca28;
+}
+.theme-mandi_bhav {
+  --red: #1b5e20; --red-deep: #0d3d10;
+  --navy: #08130a; --navy-bar: #0c1a0e;
+  --yellow: #ffeb3b; --amber: #aed581;
+}
+.theme-vacancy {
+  --red: #0d47a1; --red-deep: #08306b;
+  --navy: #06152b; --navy-bar: #0a1c38;
+  --yellow: #ffd600; --amber: #64b5f6;
+}
+
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
 html, body {
@@ -163,6 +198,16 @@ html, body {
   white-space: nowrap;
 }
 
+/* Devanagari banner words (क्राइम, श्रद्धांजलि, मंडी भाव...). Anton has no
+   Devanagari glyphs, so these switch to Noto Black and drop the skew. */
+.headlines__word--hi {
+  font-family: 'Noto Sans Devanagari', sans-serif;
+  font-weight: 900;
+  font-size: 82px;
+  letter-spacing: 0.01em;
+  transform: none;
+}
+
 /* ── Photo collage: 1-4 photos, layout by count ── */
 
 .collage {
@@ -251,6 +296,156 @@ html, body {
   line-height: 1.5;
   text-align: center;
   width: 100%;
+}
+
+/* ── Portrait cards: shraddhanjali and badhai ────────────────────────────────
+   These are not news layouts. One portrait, a name, a short text — and they are
+   the highest-margin templates in the system, so they get their own structure. */
+
+.card {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 18px 30px;
+  overflow: hidden;
+  text-align: center;
+}
+.card__portrait {
+  width: 430px;
+  height: 520px;
+  object-fit: cover;
+  object-position: center top;
+  border: 9px solid var(--yellow);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  flex: none;
+}
+.card__name {
+  color: var(--yellow);
+  font-weight: 900;
+  font-size: 60px;
+  line-height: 1.15;
+}
+.card__meta {
+  color: var(--white);
+  font-weight: 700;
+  font-size: 30px;
+  opacity: 0.9;
+}
+.card__text {
+  color: var(--white);
+  font-weight: 400;
+  font-size: 34px;
+  line-height: 1.45;
+  max-width: 92%;
+}
+.card__from {
+  color: var(--amber);
+  font-weight: 700;
+  font-size: 28px;
+  border-top: 2px solid rgba(255, 255, 255, 0.2);
+  padding-top: 10px;
+}
+.card__om {
+  color: var(--amber);
+  font-size: 44px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+/* ── Mandi bhav: the daily crop price table ──────────────────────────────────
+   Auto-generated, zero reporter effort. This is what makes the channel a daily
+   habit on days with no news. */
+
+.mandi {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 12px var(--gutter);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+/* Font size is set on the wrapper by the auto-fit pass; everything inside is
+   sized in em so a 20-crop list shrinks as one unit instead of overflowing. */
+.mandi__inner {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 32px;
+}
+.mandi table {
+  width: 100%;
+  height: 100%;  /* rows share the region, so a short list doesn't leave a void */
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.mandi th {
+  background: var(--red-deep);
+  color: var(--yellow);
+  font-weight: 900;
+  font-size: 0.92em;
+  padding: 0.38em 0.44em;
+  text-align: left;
+}
+.mandi th:not(:first-child), .mandi td:not(:first-child) { text-align: right; }
+.mandi td {
+  color: var(--white);
+  font-weight: 700;
+  font-size: 1em;
+  padding: 0.34em 0.44em;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+.mandi tr:nth-child(even) td { background: rgba(255, 255, 255, 0.05); }
+.mandi__note {
+  flex: none;
+  color: var(--amber);
+  font-size: 0.68em;
+  text-align: center;
+  padding-top: 0.5em;
+}
+
+/* ── Vacancy: job / exam alert details ── */
+
+.vac {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 16px calc(var(--gutter) * 2);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+}
+.vac__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 20px;
+  border-bottom: 2px dashed rgba(255, 255, 255, 0.25);
+  padding-bottom: 10px;
+}
+.vac__label {
+  color: var(--amber);
+  font-weight: 700;
+  font-size: 30px;
+  white-space: nowrap;
+}
+.vac__value {
+  color: var(--white);
+  font-weight: 900;
+  font-size: 34px;
+  text-align: right;
+}
+.vac__note {
+  color: var(--yellow);
+  font-weight: 700;
+  font-size: 30px;
+  text-align: center;
+  padding-top: 4px;
 }
 
 /* ── Reporter strip ── */

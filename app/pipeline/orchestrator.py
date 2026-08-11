@@ -13,11 +13,22 @@ import logging
 from dataclasses import dataclass
 from datetime import date
 
+from app.ads.repository import AdvertiserRepository, repository as default_repository
 from app.pipeline.glossary import Glossary, TermType, glossary as default_glossary
 from app.pipeline.llm import CleanedNews, NewsCleaner, get_cleaner
 from app.pipeline.session import MAX_PHOTOS, Draft, DraftState, InMemorySessionStore, SessionStore
 from app.pipeline.stt import Transcriber, get_transcriber
-from app.render.models import Advertiser, NewsItem, Pamphlet, Photo, Reporter
+from app.publish.base import Platform, PublishReport, PublishStatus
+from app.publish.publisher import PublishService
+from app.render.models import (
+    NEWS_CATEGORIES,
+    Advertiser,
+    Category,
+    NewsItem,
+    Pamphlet,
+    Photo,
+    Reporter,
+)
 from app.render.pamphlet import render_pamphlet
 from app.render.samples import SAMPLE_ADVERTISER, SAMPLE_REPORTER
 from app.store import media
@@ -29,6 +40,7 @@ log = logging.getLogger(__name__)
 BTN_APPROVE = "approve"
 BTN_EDIT = "edit"
 BTN_CANCEL = "cancel"
+BTN_CONFIRM = "confirm"
 
 APPROVAL_BUTTONS = [
     Button(BTN_APPROVE, "✅ पोस्ट करें"),
@@ -36,8 +48,56 @@ APPROVAL_BUTTONS = [
     Button(BTN_CANCEL, "🗑️ रद्द"),
 ]
 
+CONFIRM_BUTTONS = [
+    Button(BTN_CONFIRM, "✅ हां, पुष्ट है"),
+    Button(BTN_EDIT, "✏️ बदलाव"),
+    Button(BTN_CANCEL, "🗑️ रद्द"),
+]
+
 # A body that still overflows at the floor font size goes back to the LLM.
 TIGHTEN_TARGET_WORDS = 55
+
+
+# Roles and institutions the LLM habitually returns as "names". Adding these to
+# the glossary would teach it that a job title is a person.
+GENERIC_TERMS = {
+    "मंत्री", "एसडीएम", "एसपी", "थानाधिकारी", "सरपंच", "प्रधान", "विधायक", "सांसद",
+    "कलेक्टर", "तहसीलदार", "पटवारी", "ग्राम पंचायत", "पंचायत समिति", "मंडल अध्यक्ष",
+    "महामंत्री", "अध्यक्ष", "उपाध्यक्ष", "सचिव", "पुलिस", "प्रशासन", "जिला परिषद",
+}
+
+
+def _looks_like_a_proper_noun(name: str) -> bool:
+    name = name.strip()
+    if not name or name in GENERIC_TERMS:
+        return False
+    # A bare role word carries no identifying information on its own; a real
+    # name paired with a title ("सरपंच रामलाल") does.
+    return not any(name == term for term in GENERIC_TERMS)
+
+
+def _publish_summary(report: PublishReport) -> str:
+    """One short Hindi line per platform. He should be able to see at a glance
+    that it went out, without reading anything resembling a log."""
+    label = {
+        Platform.INSTAGRAM: "इंस्टाग्राम",
+        Platform.FACEBOOK: "फेसबुक",
+        Platform.CHANNEL: "व्हाट्सएप चैनल",
+        Platform.WEB: "वेबसाइट",
+    }
+    icon = {
+        PublishStatus.PUBLISHED: "✅",
+        PublishStatus.FAILED: "❌",
+        PublishStatus.MANUAL: "📤",
+        PublishStatus.PENDING: "⏳",
+    }
+    lines = []
+    for result in report.results:
+        suffix = " — आप खुद फॉरवर्ड करें" if result.status is PublishStatus.MANUAL else ""
+        if result.status is PublishStatus.FAILED:
+            suffix = " — बाद में दोबारा कोशिश करें"
+        lines.append(f"{icon[result.status]} {label[result.platform]}{suffix}")
+    return "\n".join(lines)
 
 
 @dataclass
@@ -48,6 +108,8 @@ class Bot:
     sessions: SessionStore
     glossary: Glossary
     reporter: Reporter
+    publisher: PublishService
+    ads: AdvertiserRepository | None = None
     advertiser: Advertiser | None = None
 
     @classmethod
@@ -59,8 +121,17 @@ class Bot:
             sessions=overrides.get("sessions") or InMemorySessionStore(),
             glossary=overrides.get("glossary") or default_glossary,
             reporter=overrides.get("reporter") or SAMPLE_REPORTER,
+            publisher=overrides.get("publisher") or PublishService.build(),
+            ads=overrides.get("ads") or default_repository,
             advertiser=overrides.get("advertiser", SAMPLE_ADVERTISER),
         )
+
+    def _advertiser_for(self, day: date) -> Advertiser | None:
+        """A scheduled advertiser wins; `self.advertiser` is the fallback for
+        days with nothing sold."""
+        if self.ads is not None and (creative := self.ads.creative_for(day)):
+            return creative
+        return self.advertiser
 
     # ── entry point ──────────────────────────────────────────────────────────
 
@@ -86,6 +157,13 @@ class Bot:
         assert msg.media_id
         raw = await self.wa.download_media(msg.media_id)
         path = media.save_photo(raw, msg.sender)  # EXIF rotation baked in here
+
+        # A photo arriving while a finished pamphlet is waiting means he has
+        # moved on to the next story. Without this the new photos are appended
+        # to the old draft, and at 5-10 items a day that is a daily annoyance.
+        if draft.state in (DraftState.AWAITING_APPROVAL, DraftState.AWAITING_CONFIRM):
+            draft.reset()
+            await self.wa.send_text(msg.sender, "🆕 नई खबर शुरू की।")
 
         if draft.state is DraftState.IDLE:
             draft.state = DraftState.COLLECTING
@@ -134,6 +212,8 @@ class Bot:
     async def _on_button(self, draft: Draft, msg: InboundMessage) -> None:
         if msg.button_id == BTN_APPROVE:
             await self._approve(draft, msg.sender)
+        elif msg.button_id == BTN_CONFIRM:
+            await self._approve(draft, msg.sender, confirmed=True)
         elif msg.button_id == BTN_EDIT:
             draft.state = DraftState.AWAITING_CORRECTION
             await self.wa.send_text(
@@ -149,11 +229,14 @@ class Bot:
         base = draft.transcript or ""
         combined = f"{base}\n\nसुधार: {correction}"
         draft.transcript = combined
-        await self._compose_and_send(draft, sender, combined)
+        await self._compose_and_send(draft, sender, combined, learn=True)
 
-    async def _compose_and_send(self, draft: Draft, sender: str, transcript: str) -> None:
+    async def _compose_and_send(
+        self, draft: Draft, sender: str, transcript: str, learn: bool = False
+    ) -> None:
         news = await self.cleaner.clean(transcript)
-        self._learn_names(news)
+        if learn:
+            self._learn_names(news)
 
         png, news = await self._render_with_retry(news, draft)
 
@@ -180,39 +263,66 @@ class Bot:
 
         return result.png, news
 
-    def _pamphlet(self, news: CleanedNews, draft: Draft) -> Pamphlet:
+    def _pamphlet(self, news: CleanedNews, draft: Draft, day: date | None = None) -> Pamphlet:
+        day = day or date.today()
+        # Card and table categories need structured data a voice note can't
+        # carry, so anything outside the news set falls back rather than
+        # failing validation mid-conversation.
+        category = news.category if news.category in NEWS_CATEGORIES else Category.GENERAL
+
         return Pamphlet(
             reporter=self.reporter,
             item=NewsItem(
                 headline=news.headline,
                 body=news.body,
                 location_tag=news.location_tag,
-                category=news.category,
-                published_on=date.today(),
+                category=category,
+                published_on=day,
                 photos=[Photo(src=str(p)) for p in draft.photos],
             ),
-            advertiser=self.advertiser,
+            advertiser=self._advertiser_for(day),
         )
 
     def _learn_names(self, news: CleanedNews) -> None:
-        """Every name he lets through is a name worth remembering."""
+        """Learn only from a correction — a name he actively fixed is worth
+        remembering. Learning every name in every story instead fills the
+        glossary with job titles (मंत्री, एसडीएम) inside a week, and those then
+        get injected into the prompt as if they were proper nouns."""
         for name in news.names_used:
-            self.glossary.add(name, TermType.PERSON)
+            if _looks_like_a_proper_noun(name):
+                self.glossary.add(name, TermType.PERSON)
         if news.location_tag:
             self.glossary.add(news.location_tag, TermType.PLACE)
 
     # ── approval ─────────────────────────────────────────────────────────────
 
-    async def _approve(self, draft: Draft, sender: str) -> None:
+    async def _approve(self, draft: Draft, sender: str, confirmed: bool = False) -> None:
         if draft.png is None:
             await self.wa.send_text(sender, "पहले खबर भेजें।")
             return
 
-        # Milestone 3 wires IG + FB here. WhatsApp Channels have no publishing
-        # API, so he forwards the image himself — one tap, a gesture he knows.
+        # He owns defamation risk as the publisher. A crime story naming an
+        # individual gets one deliberate confirmation before it goes out — the
+        # cost of a wrong name here is his reputation (CLAUDE.md §8).
+        if draft.news and draft.news.category is Category.CRIME and not confirmed:
+            draft.state = DraftState.AWAITING_CONFIRM
+            await self.wa.send_buttons(
+                sender,
+                "⚠️ यह अपराध से जुड़ी खबर है। क्या यह पुष्ट है? "
+                "नाम और तथ्य एक बार जांच लें।",
+                CONFIRM_BUTTONS,
+            )
+            return
+
+        report = await self.publisher.publish(
+            draft.png, self._pamphlet(draft.news, draft), news_key=sender
+        )
+
+        # Channels have no publishing API, so he forwards the image himself.
         await self.wa.send_image(
             sender,
             draft.png,
             caption="✅ तैयार है। इसे अपने व्हाट्सएप चैनल और ग्रुप में फॉरवर्ड करें।",
         )
+        await self.wa.send_text(sender, _publish_summary(report))
         self.sessions.clear(sender)

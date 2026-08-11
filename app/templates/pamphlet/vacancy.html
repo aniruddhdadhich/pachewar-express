@@ -1,0 +1,39 @@
+{# `vacancy` — job / exam alert. Structured details rather than prose, so it
+   reads at a glance on a phone. Photos optional. #}
+{% extends "base.html" %}
+{% set v = p.item.vacancy %}
+
+{% block banner_class %}headlines__word--hi{% endblock %}
+{% block banner_word %}भर्ती सूचना{% endblock %}
+
+{% block main %}
+{% include "partials/_collage.html" %}
+
+<div class="headline">
+  <div class="headline__text js-fit-headline">{{ p.item.headline }}</div>
+</div>
+
+<div class="vac">
+  <div class="vac__row"><span class="vac__label">पद</span>
+    <span class="vac__value">{{ v.post }}</span></div>
+  {% if v.department %}
+  <div class="vac__row"><span class="vac__label">विभाग</span>
+    <span class="vac__value">{{ v.department }}</span></div>
+  {% endif %}
+  {% if v.seats %}
+  <div class="vac__row"><span class="vac__label">रिक्तियां</span>
+    <span class="vac__value">{{ v.seats }}</span></div>
+  {% endif %}
+  {% if v.qualification %}
+  <div class="vac__row"><span class="vac__label">योग्यता</span>
+    <span class="vac__value">{{ v.qualification }}</span></div>
+  {% endif %}
+  {% if v.last_date %}
+  <div class="vac__row"><span class="vac__label">अंतिम तिथि</span>
+    <span class="vac__value">{{ v.last_date }}</span></div>
+  {% endif %}
+  {% if v.apply_note %}
+  <div class="vac__note">{{ v.apply_note }}</div>
+  {% endif %}
+</div>
+{% endblock %}

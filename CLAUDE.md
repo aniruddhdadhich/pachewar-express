@@ -106,7 +106,7 @@ Postgres-backed simple queue — **no Celery, no Redis** at this volume.
 |---|---|
 | API | FastAPI (async) |
 | Templates | Jinja2 |
-| Render | Playwright + Chromium (~1GB RAM) |
+| Render | Playwright + Chromium (~200MB, measured — not the ~1GB assumed) |
 | DB / Storage | Supabase Postgres + Supabase Storage (free tier) |
 | STT | Sarvam AI (Saarika) — beats Whisper on Hindi + Rajasthani accent |
 | LLM | Gemini 2.x Flash |
@@ -196,6 +196,17 @@ Decisions taken this session:
   seeded from the DB once the brand is decided.
 - Second SIM is **procured**. Meta accounts and all API keys are still outstanding.
 
+**MILESTONE 1 IS PROVEN — 2026-08-12.** He sent a real photo and a real voice note from his
+phone through the live WhatsApp Cloud API, and got a correct pamphlet back. Transcription,
+cleanup, render and delivery all worked end to end against live services. The loop is real.
+
+Fixed on the back of first real use: a photo arriving while a pamphlet awaited approval was
+appended to the *old* draft. At 5-10 items/day that is a daily annoyance, so new photos now
+start a fresh story (`🆕 नई खबर शुरू की।`).
+
+**Measured, not assumed:** warm Chromium is ~172MB, ~198MB after five renders; with Python the
+whole thing is ~250MB. A 512MB free tier is viable — the brief's ~1GB figure was wrong.
+
 **Milestone 1, bot loop: built and runnable, unproven against live services.**
 `scripts/run_pipeline.py` replays photos → voice → transcribe → cleanup → render → ✏️ correction
 → ✅ approve with zero credentials. Real adapters for WhatsApp Cloud API, Sarvam and Gemini are
@@ -205,21 +216,102 @@ Verified: state machine transitions, 4-photo cap, voice-before-photo guard, type
 approve/cancel, webhook parsing for all message types, HMAC signature rejection, EXIF rotation
 baked in and stripped on ingest, and the overflow → `tighten()` → re-render retry.
 
-**Not verified, and cannot be until keys exist:** every real HTTP path — Cloud API send/upload/
-download, Sarvam transcription, Gemini structured output. The correction step's *wiring* is
-tested, but `FakeCleaner` ignores its input, so a correction currently produces a byte-identical
-render. Its real effect is unproven. Do not report the correction feature as working.
+**Live services verified 2026-08-11 (keys landed):**
+- **Gemini cleanup — works.** Real call turned messy speech into a headline/body/category, and
+  **repaired पचावर → पचेवर from the glossary**, proving the name-accuracy mechanism for real.
+- **Gemini audio STT — works.** `GeminiTranscriber` transcribes Hindi audio natively, so the MVP
+  needs **one key, not two**. `get_transcriber()` prefers Sarvam if its key exists, else Gemini,
+  else the fake — adding Sarvam later switches STT with no other code change.
+- **WhatsApp token — valid.** Graph returns 200 for the phone-number id. It is Meta's shared
+  **test number (+1 555-665-6800)**, so it can only message numbers registered as test
+  recipients in the dashboard.
+- **Still unverified:** actually sending/receiving through Cloud API (needs a public webhook and
+  a registered test recipient), and Sarvam (no key, deliberately).
+
+**Two bugs the first real calls exposed, both fixed:**
+1. `names_used` comes back full of job titles (मंत्री, एसडीएम, ग्राम पंचायत). Learning ran on
+   *every* render, so the glossary would have filled with roles-as-names within a week. Learning
+   now happens **only after a correction**, filtered by `_looks_like_a_proper_noun`.
+2. Gemini editorialises a little — it added भव्य ("grand") to a plain transcript. The prompt
+   forbids inventing facts, but adjectives slip through. Watch this on his real notes.
+
+**Milestone 2, templates: done.** All seven categories render. `base.html` is now block-based
+(`header` / `banner` / `banner_word` / `main` / `reporter` / `ad`) and `.theme-<category>` on
+`#pamphlet` redefines the palette custom properties, so recolouring costs no layout rules.
+
+- News-shaped (extend base, banner word only): `general`, `crime`, `politics`.
+- Own layouts: `shraddhanjali` and `badhai` (portrait card, no collage), `mandi_bhav` (price
+  table, no photos), `vacancy` (details rows).
+- `NewsItem` validates per category: photo categories reject empty photo lists, structured
+  categories reject a missing payload. Photos are now 0-4, capped not floored.
+- The price table auto-fits as one unit (everything inside it sized in em): 9 crops at 33.7px,
+  20 crops at 21.5px, neither overflows.
+- **Crime stories now require a second confirm** (`क्या यह पुष्ट है?`) before publishing —
+  pitfall #9, tested to prove no image goes out before the confirm.
+- The LLM may only choose from `NEWS_CATEGORIES`; anything else falls back to `general`, because
+  a voice note cannot carry the structured data a card or table needs.
+
+**Milestone 3, auto-publish: built, entirely unverified against Meta.** ✅ now uploads the PNG to
+public storage, publishes to Instagram and the Facebook Page, records a `Publication` per
+platform, and replies with a per-platform Hindi status line.
+
+- **Instagram forced a change of plan: the Graph API takes only a public `image_url`, never
+  image bytes.** So Supabase Storage is a hard prerequisite for IG, not a later nicety — a
+  pamphlet on local disk cannot be published at all. Storage failure fails every platform with
+  one clear reason rather than half-publishing.
+- IG is two-step: create container → poll `status_code` until FINISHED → `media_publish`.
+- Graph returns HTTP 200 with an `error` body about as often as a 4xx, so `_raise_for_graph`
+  decodes the body, and classifies rate limits/5xx as transient (retried with backoff, 3
+  attempts) versus permission/validation as permanent (never retried).
+- One platform failing does not block the other, and an adapter raising an unexpected exception
+  is contained rather than losing the draft.
+- `Platform.CHANNEL` is recorded as `MANUAL` — never "published". There is no Channels API.
+
+**Distribution is Channel-only right now — his decision, 2026-08-11.** `enable_instagram` and
+`enable_facebook` both default **false**, so ✅ uploads nothing and publishes nowhere; it just
+records the manual Channel leg and hands him the image. The IG/FB adapters stay written and
+tested, dormant behind those flags. `/health` reports `auto_publish_to: []`.
+
+**Milestone 4, ad system: done.** Advertisers carry their own schedule and compose automatically.
+
+- `AdvertiserRecord` = the render creative + slot type, date window, rate. The bot now picks the
+  footer by date via `creative_for(day)`; `Bot.advertiser` is only the fallback for unsold days.
+- **Rotation is keyed on the date, not a counter.** Several advertisers can pay for the same
+  month but there is one footer slot, so they alternate by day — and re-rendering the same day
+  after a correction always yields the same advertiser. A block vanishing on a re-render would
+  be a billing dispute.
+- Rate card renders at pamphlet size so he can send it on WhatsApp. **`describe_reach()` names
+  only the channels actually publishing** — while IG/FB are off, the card must not promise them.
+  Flip the flags and the card starts advertising them automatically.
+- Admin at `/admin`: CRUD, `/admin/schedule?day=`, `/admin/ratecard.png`.
 
 Known gaps:
+- **`/admin` has no authentication.** Fine locally, must not be deployed publicly as-is.
+- Advertisers are in-memory: they vanish on restart. Needs the `advertisers` table before he
+  sells anything real, or he will lose a paying customer's booking.
+- **Nothing in the publish path has ever made a real HTTP call.** Every test uses fakes.
+  Expect the first live run to surface token-scope and app-review problems, not code bugs.
+- The publication log is in-memory; it needs the `publications` table to survive a restart, and
+  there is no retry-later job for a FAILED row.
 - `reporter.jpg` is a rectangular crop, not a cut-out; needs a transparent PNG.
-- Only `general.html` exists. The other six categories are Milestone 2.
+- Card/table categories have **no entry point yet** — nothing but tests constructs them. They
+  need the admin (Milestone 4) and the scheduled jobs (Milestone 7).
 - Sessions are in-memory: a restart loses in-flight drafts. Acceptable at 5-8/day.
-- No idempotency on `message_id` — Meta retries would re-process a voice note.
+- ~~No idempotency on `message_id`~~ — **done.** `app/whatsapp/dedupe.py` rejects redelivered
+  message ids at the webhook, bounded to 2000 ids. Becomes a unique index when the DB lands.
 - The pamphlet is a structural clone of the reference, not a designed artefact. **He has said
   design is deferred, not accepted** — revisit before he shows it to advertisers.
 
-**Next:** either (a) real credentials, then swap fakes off one service at a time and verify each
-HTTP path, or (b) Milestone 2 template variants, which need no credentials.
+**Open question for him, not for code:** the advertiser footer currently composes onto
+`shraddhanjali` too, putting a third-party ad under a death notice. On that template the paying
+party is the family. Decide whether the footer suppresses there before it ever ships.
+
+**Next:** Milestone 5 (Next.js web archive) or Milestone 7 (mandi bhav / vacancy scheduled jobs,
+which finally give the card and table templates a real entry point). Both need no credentials.
+
+Milestones 1-4 are written but unproven against live services. The moment credentials land, swap
+fakes off **one service at a time** and verify each HTTP path separately — a big-bang cutover
+will not tell you which leg broke.
 
 **Keep this section current at the end of every milestone.**
 
@@ -238,11 +330,48 @@ HTTP path, or (b) Milestone 2 template variants, which need no credentials.
 
 ## 9. Open blockers and questions — raise, don't code around
 
-**BLOCKERs (his action, outside the terminal):**
-- **Second phone number for the bot** — must be separate from his personal WhatsApp. Cheap second
-  SIM. Procurement, not code. Raise on day one.
-- New Facebook Page + linked Instagram professional account.
-- Meta app review for IG publishing.
+### MVP scope — the only thing that matters right now
+
+**MVP = WhatsApp in → pamphlet image out.** Nothing else. Decided 2026-08-11.
+
+Needed from him (three items, nothing more):
+1. **Meta developer app + WhatsApp Cloud API** → `WA_TOKEN`, `WA_PHONE_NUMBER_ID`. **No app
+   review required** — dev mode allows up to 5 test recipient numbers, enough for one reporter.
+   Do not confuse this with IG publishing review, which is a different and slower thing.
+2. **One Gemini API key** (free tier covers this volume).
+3. **A public HTTPS webhook URL** — Meta must reach the server. `ngrok http 8000` for testing.
+
+Second SIM: already procured.
+
+**Cost is a non-issue and has been checked.** ~225 min of audio/month → Sarvam ≈ ₹100-200/month;
+Gemini cleanup ≈ 240K tokens/month, inside the free tier. Under ₹500/month total. Don't
+re-raise cost as a reason to avoid these services.
+
+**Prefer collapsing STT into Gemini for the MVP.** Gemini 2.x Flash accepts audio natively, so
+one call can transcribe *and* clean — one key instead of two. Keep the Sarvam adapter: it was
+chosen for Rajasthani-accented Hindi, and name accuracy is what protects his reputation. Compare
+both on his real voice notes before settling.
+
+### Review later — explicitly parked, do not treat as blockers
+
+Parked on his instruction, 2026-08-11. Raising these as blockers is noise until he reopens them.
+
+- **All Meta/Instagram/Facebook work** — app review, Page creation, IG professional account,
+  `enable_instagram` / `enable_facebook`. Milestone 3 code is written and dormant.
+- **Supabase** — only ever required because IG takes a public URL, not bytes. With IG held, the
+  MVP needs no object storage. (The *database* need in "Cutting across everything" is separate
+  and still real.)
+- **Milestone 5, web archive** — parked entirely.
+- **Brand identity** — stays placeholder. **The product is meant to be general across
+  reporters**, not built around one person; keep `Reporter` fully parameterised and never
+  hardcode his details.
+- **Rate card figures** — the client sets prices, not us. Numbers stay obvious placeholders, and
+  the rate card must remain isolated from the pamphlet flow.
+
+**Carrying debt — agreed to fix over time, not now (his call, 2026-08-11):**
+no database (everything in memory), no webhook idempotency, no retry-later job, design is a
+structural clone, not deployed, reporter cut-out, photo retention policy. Full detail in
+"Cutting across everything" above. Idempotency is the one to do first — it breaks live testing.
 
 **Non-code risks to surface in conversation, not in a commit:**
 - **Employer conflict** — he still writes for the Hindi daily. Publishing the same reporting on
@@ -277,16 +406,29 @@ app/
     client.py      Cloud API (upload->send for images) | FakeWhatsAppClient; HMAC verify
     types.py       parse_webhook() flattens Meta's envelope
     webhook.py     GET verify + POST receive, backgrounded so Meta isn't kept waiting
+  publish/
+    base.py        Platform / Publication / PublishReport, transient-vs-permanent errors
+    storage.py     Supabase Storage | fake — public URL, required by Instagram
+    instagram.py   container -> poll -> publish; _raise_for_graph decodes Graph errors
+    facebook.py    Page photo post (needs a Page token, not the WhatsApp token)
+    publisher.py   retries with backoff, caption builder, PublicationLog
+  ads/
+    models.py      AdvertiserRecord = creative + slot/dates/rate; SlotType
+    repository.py  CRUD + creative_for(day) — date-keyed rotation, stable per day
+    ratecard.py    DEFAULT_SLOTS, describe_reach(), render_ratecard()
+  admin/routes.py  advertiser CRUD, /admin/schedule, /admin/ratecard.png — NO AUTH
   store/media.py   ingest: EXIF baked in, metadata stripped, downscaled
   templates/
     base.html      full layout + the auto-fit script (window.__fit)
     pamphlet/      one file per category; general.html extends base
+    ratecard.html  printable / WhatsApp-shareable advertising rate card
     partials/      _collage, _socials, _ad_footer
-    static/css/pamphlet.css   rendered through Jinja so {{ static }} resolves
+    static/css/pamphlet.css   rendered through Jinja so {{ static }} resolves;
+                   .theme-<category> redefines the custom properties per category
     static/fonts/  Noto Sans Devanagari 400/700/900 + Anton — self-hosted, committed
 scripts/render_sample.py     --all renders every layout variant to out/
 scripts/run_pipeline.py      replays a full bot conversation, no credentials needed
-tests/                       24 tests, ~27s
+tests/                       74 tests, ~44s (render / pipeline / categories / publish / ads)
 asset/reference/             sample.jpeg + photos/ cropped from it as fixtures
 out/                         renders, ingested media, gitignored
 ```
