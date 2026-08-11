@@ -324,6 +324,12 @@ will not tell you which leg broke.
 4. **Photo EXIF rotation** — phone photos arrive rotated. Normalise on ingest.
 5. **WhatsApp 24-hour window** — fine for the he-initiates loop; scheduled sends need approved
    templates.
+5b. **`WA_TOKEN` expiry — hit for real on 2026-08-12.** The token on Meta's API Setup page is
+   temporary and dies after 24h. Symptom: everything worked yesterday, today every Graph call
+   returns `401 Unauthorized` (both `/messages` and media download) and the bot goes silent
+   without being able to report the failure. Fix is a **System User token with expiry Never**.
+   `GET /diagnostics` now makes one real authenticated call per service and names this exact
+   cause — use it before debugging anything else.
 6. **Meta app review** — IG publishing permissions need review, and it takes time. Start early.
 7. **Legal exposure** — he owns defamation risk as publisher. Soft confirm in the bot
    (`क्या यह पुष्ट है?`) before publishing anything naming an individual in a crime story.

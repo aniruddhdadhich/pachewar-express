@@ -55,7 +55,30 @@ Set up a free pinger — cron-job.org, UptimeRobot, or similar:
 At 10-minute intervals that is ~4,300 requests/month and keeps the service up
 for ~720 hours, inside Render's free 750 instance-hours.
 
-## 5. Watch it
+## 5. Check the credentials actually work
+
+```bash
+curl https://<your-service>.onrender.com/diagnostics
+```
+
+`/health` only reports whether a key is *present*. `/diagnostics` makes one real
+authenticated call per service, so a dead credential shows up here instead of
+silently failing on the reporter's next message.
+
+**`WA_TOKEN` expiry is the trap.** The token on the API Setup page is temporary
+and dies after 24 hours — everything works, then stops overnight with
+`401 Unauthorized` on both `/messages` and media download.
+
+Get a permanent one:
+
+1. business.facebook.com → **Business Settings** → **Users** → **System Users**
+2. Add a system user (Admin), then **Add Assets** → your app → full control
+3. **Generate New Token** → your app → tick `whatsapp_business_messaging` and
+   `whatsapp_business_management`
+4. Expiry: **Never**
+5. Paste into Render → Environment → `WA_TOKEN`
+
+## 6. Watch it
 
 ```bash
 # Render dashboard → Logs, or:
