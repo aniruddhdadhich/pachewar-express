@@ -207,7 +207,12 @@ class Bot:
             await self._compose_and_send(draft, msg.sender, text)
             return
 
-        await self.wa.send_text(msg.sender, "खबर बनाने के लिए पहले फोटो भेजें। 📸")
+        # Also the wake-up reply. On a spun-down free tier he greets the bot,
+        # waits for this, and only then starts the story — so it has to read as
+        # "ready", not as a telling-off.
+        await self.wa.send_text(
+            msg.sender, "नमस्ते! 🙏 तैयार हूँ।\n📸 पहले फोटो भेजें, फिर खबर बोलकर भेजें।"
+        )
 
     async def _on_button(self, draft: Draft, msg: InboundMessage) -> None:
         if msg.button_id == BTN_APPROVE:
