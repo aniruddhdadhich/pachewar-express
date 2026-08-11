@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Render output
+out/
+*.png
+!asset/reference/*.png
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# Node (web archive, Milestone 5)
+node_modules/
+.next/

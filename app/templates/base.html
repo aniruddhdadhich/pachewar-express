@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<title>{{ p.item.headline }}</title>
+<style>{% include "static/css/pamphlet.css" %}</style>
+</head>
+<body>
+
+<div id="pamphlet">
+
+  <div class="strip">
+    <div class="strip__tagline">{{ p.reporter.tagline }}</div>
+    <div class="strip__brand">{{ p.reporter.brand_name }}</div>
+  </div>
+
+  <div class="datebar">
+    <div class="datebar__date">{{ p.date_line }}</div>
+    <div class="datebar__news">{{ p.reporter.brand_suffix }}</div>
+  </div>
+
+  <div class="headlines">
+    <div class="headlines__word">HEADLINES</div>
+  </div>
+
+  {% include "partials/_collage.html" %}
+
+  {% block headline %}
+  <div class="headline">
+    <div class="headline__text js-fit-headline">{{ p.item.headline }}</div>
+  </div>
+  {% endblock %}
+
+  <div class="body">
+    <div class="body__text js-fit-body">{{ p.item.body }}</div>
+  </div>
+
+  <div class="reporter">
+    <img class="reporter__photo" src="{{ p.reporter.photo }}" alt="">
+    {% include "partials/_socials.html" %}
+    <div class="reporter__line">
+      {{ p.reporter.name }} ({{ p.reporter.designation }}) {{ p.reporter.place }}
+      <span class="reporter__phone">{{ p.reporter.phone }}</span>
+    </div>
+    <div class="starburst"><span>{{ p.reporter.badge_text }}</span></div>
+  </div>
+
+  {% if p.reporter.channel_link %}
+  <div class="channel">व्हाट्सएप चैनल से जुड़ें → {{ p.reporter.channel_link }}</div>
+  {% endif %}
+
+  {% include "partials/_ad_footer.html" %}
+
+</div>
+
+<script>
+/* Text auto-fit. Binary-searches font size down until the text fits its box,
+   clamped at a floor. Returns per-region fit status: a `false` means the text
+   still overflows at the floor, and the caller must send the prose back to the
+   LLM to tighten it (CLAUDE.md §6). Never let the layout break. */
+window.__fit = function () {
+  function available(box) {
+    var cs = getComputedStyle(box);
+    return box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  }
+
+  function fitOne(selector, floor, ceiling) {
+    var el = document.querySelector(selector);
+    if (!el) return true;
+    var box = el.parentElement;
+    var lo = floor, hi = ceiling, best = floor;
+
+    for (var i = 0; i < 24 && hi - lo > 0.4; i++) {
+      var mid = (lo + hi) / 2;
+      el.style.fontSize = mid + 'px';
+      if (el.scrollHeight <= available(box)) { best = mid; lo = mid; }
+      else { hi = mid; }
+    }
+    el.style.fontSize = best + 'px';
+    return el.scrollHeight <= available(box);
+  }
+
+  // Headline first — its box can grow, which changes how much room the body gets.
+  var headline = fitOne('.js-fit-headline', 30, 62);
+  var body = fitOne('.js-fit-body', 22, 52);
+
+  return {
+    headline: headline,
+    body: body,
+    headline_px: parseFloat(document.querySelector('.js-fit-headline').style.fontSize),
+    body_px: parseFloat(document.querySelector('.js-fit-body').style.fontSize)
+  };
+};
+</script>
+</body>
+</html>

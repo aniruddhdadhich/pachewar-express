@@ -1,0 +1,37 @@
+{# Advertiser footer — paid inventory, composed entirely from an `advertisers`
+   row. The reporter never touches image editing to place an ad. #}
+{% if p.advertiser %}
+{% set a = p.advertiser %}
+<div class="ad">
+  <div class="ad__inner">
+
+    <div class="ad__top">
+      <span class="ad__kicker">{{ a.kicker or '' }}</span>
+      <span class="ad__ganesh">!! श्री गणेशाय नमः !!</span>
+      <span class="ad__code">{{ a.code or '' }}</span>
+    </div>
+
+    <div class="ad__name">
+      {{ a.name }}{% if a.name_accent %} <em>{{ a.name_accent }}</em>{% endif %}
+    </div>
+
+    {% if a.tagline %}<div class="ad__tagline">{{ a.tagline }}</div>{% endif %}
+
+    <div class="ad__mid">
+      {% if a.offer %}<div class="ad__offer">{{ a.offer }}</div>{% endif %}
+      {% if a.services %}
+      <div class="ad__services">
+        {% for s in a.services %}<span>{{ s }}</span>{% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="ad__bottom">
+      <span>{% if a.contact_name %}निदेशक : {{ a.contact_name }}{% endif %}</span>
+      <span class="ad__phone">{{ a.phone or '' }}</span>
+      <span class="ad__addr">{{ a.address or '' }}</span>
+    </div>
+
+  </div>
+</div>
+{% endif %}

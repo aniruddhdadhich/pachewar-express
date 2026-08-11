@@ -1,0 +1,437 @@
+/* Pamphlet stylesheet. Rendered through Jinja so {{ static }} resolves to a
+   file:// URL — fonts are self-hosted, never a CDN (see CLAUDE.md §3). */
+
+@font-face {
+  font-family: 'Noto Sans Devanagari';
+  src: url('{{ static }}/fonts/NotoSansDevanagari-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Noto Sans Devanagari';
+  src: url('{{ static }}/fonts/NotoSansDevanagari-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Noto Sans Devanagari';
+  src: url('{{ static }}/fonts/NotoSansDevanagari-Black.ttf') format('truetype');
+  font-weight: 900;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Anton';
+  src: url('{{ static }}/fonts/Anton-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: block;
+}
+
+:root {
+  /* Sampled from asset/reference/sample.jpeg by region median. */
+  --red: #fb040b;
+  --red-deep: #aa0104;
+  --navy: #09132e;
+  --navy-bar: #0e152e;
+  --yellow: #fde200;
+  --amber: #f9b030;
+  --white: #ffffff;
+
+  --W: 1080px;
+  --H: 1920px;
+
+  /* Band heights, proportional to the reference pamphlet. */
+  --h-strip: 45px;
+  --h-datebar: 63px;
+  --h-headlines: 120px;
+  --h-collage: 490px;
+  --h-reporter: 150px;
+  --h-ad: 400px;
+
+  --gutter: 10px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: var(--W);
+  height: var(--H);
+  font-family: 'Noto Sans Devanagari', sans-serif;
+  background: var(--navy);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+#pamphlet {
+  width: var(--W);
+  height: var(--H);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--navy);
+}
+
+/* ── Header: red tagline row + navy date row, brand lockup on the right ── */
+
+.strip {
+  height: var(--h-strip);
+  background: var(--red);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  flex: none;
+}
+.strip__tagline {
+  color: var(--white);
+  font-weight: 700;
+  font-size: 27px;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.strip__brand {
+  color: var(--white);
+  font-family: 'Anton', sans-serif;
+  font-size: 28px;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.datebar {
+  height: var(--h-datebar);
+  background: var(--navy-bar);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  flex: none;
+  position: relative;
+}
+.datebar__date {
+  color: var(--white);
+  font-weight: 700;
+  font-size: 34px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.datebar__news {
+  font-family: 'Anton', sans-serif;
+  font-size: 56px;
+  line-height: 1;
+  color: var(--yellow);
+  letter-spacing: 0.06em;
+  padding-right: 4px;
+  /* z-index here makes a stacking context, so the ::before disc paints above
+     the datebar background instead of being buried by it. */
+  position: relative;
+  z-index: 1;
+}
+/* Red disc behind the leading N, as in the reference. */
+.datebar__news::before {
+  content: '';
+  position: absolute;
+  left: -16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: var(--red);
+  z-index: -1;
+}
+
+/* ── HEADLINES wordmark band ── */
+
+.headlines {
+  height: var(--h-headlines);
+  background: var(--red);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  overflow: hidden;
+}
+.headlines__word {
+  font-family: 'Anton', sans-serif;
+  font-size: 116px;
+  line-height: 1;
+  color: var(--white);
+  letter-spacing: 0.06em;
+  transform: scaleX(1.18) skewX(-6deg);
+  text-shadow: 3px 3px 0 rgba(0, 0, 0, 0.28);
+  white-space: nowrap;
+}
+
+/* ── Photo collage: 1-4 photos, layout by count ── */
+
+.collage {
+  height: var(--h-collage);
+  flex: none;
+  display: grid;
+  gap: 6px;
+  padding: var(--gutter) var(--gutter) 0;
+  background: var(--navy);
+  position: relative;
+}
+.collage--1 { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+.collage--2 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; }
+.collage--3 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+/* Reference layout: two stacked left, one tall right. */
+.collage--3 .cell:nth-child(3) { grid-column: 2; grid-row: 1 / span 2; }
+.collage--4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+
+.cell {
+  overflow: hidden;
+  background: #000;
+  position: relative;
+}
+.cell img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Yellow location chip over the collage. */
+.chip {
+  position: absolute;
+  top: 22px;
+  right: 26px;
+  background: linear-gradient(180deg, var(--amber), #e79412);
+  color: #1a1a1a;
+  font-weight: 900;
+  font-size: 34px;
+  line-height: 1;
+  padding: 10px 30px 14px;
+  border-radius: 8px;
+  border: 3px solid #7a4a06;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
+}
+
+/* ── Headline ── */
+
+.headline {
+  flex: none;
+  margin: var(--gutter) var(--gutter) 0;
+  background: var(--red-deep);
+  border: 3px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 115px;
+  padding: 12px 22px;
+  overflow: hidden;
+}
+.headline__text {
+  color: var(--yellow);
+  font-weight: 900;
+  font-size: 58px;
+  line-height: 1.18;
+  text-align: center;
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* ── Body: the auto-fit region. Takes all remaining vertical space. ── */
+
+.body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 16px 26px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.body__text {
+  color: var(--white);
+  font-weight: 400;
+  font-size: 36px;
+  line-height: 1.5;
+  text-align: center;
+  width: 100%;
+}
+
+/* ── Reporter strip ── */
+
+.reporter {
+  height: var(--h-reporter);
+  flex: none;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: 8px;
+}
+.reporter__photo {
+  position: absolute;
+  left: 8px;
+  bottom: 0;
+  height: 148px;
+  width: auto;
+  object-fit: contain;
+  object-position: bottom;
+}
+.socials {
+  display: flex;
+  gap: 9px;
+  margin-bottom: 10px;
+}
+.socials svg { display: block; }
+
+.reporter__line {
+  color: var(--white);
+  font-weight: 700;
+  font-size: 33px;
+  line-height: 1.1;
+  text-align: center;
+  white-space: nowrap;
+}
+.reporter__phone { letter-spacing: 0.01em; }
+
+/* Yellow starburst badge, bottom right. */
+.starburst {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  width: 132px;
+  height: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--yellow);
+  clip-path: polygon(
+    50% 0%, 61% 12%, 76% 6%, 80% 22%, 96% 22%, 92% 38%, 100% 50%,
+    92% 62%, 96% 78%, 80% 78%, 76% 94%, 61% 88%, 50% 100%, 39% 88%,
+    24% 94%, 20% 78%, 4% 78%, 8% 62%, 0% 50%, 8% 38%, 4% 22%, 20% 22%,
+    24% 6%, 39% 12%
+  );
+}
+.starburst span {
+  color: #8a0000;
+  font-weight: 900;
+  font-size: 21px;
+  line-height: 1.05;
+  text-align: center;
+}
+
+/* Channel invite line — the growth loop (CLAUDE.md §3). */
+.channel {
+  flex: none;
+  background: #061024;
+  color: var(--amber);
+  font-weight: 700;
+  font-size: 20px;
+  text-align: center;
+  padding: 5px 0 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* ── Advertiser footer: paid inventory, composed from an advertisers row ── */
+
+.ad {
+  height: var(--h-ad);
+  flex: none;
+  background: #ffffff;
+  border-top: 6px solid var(--red);
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ad__inner {
+  flex: 1;
+  border: 3px solid #1b2a5c;
+  border-radius: 4px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.ad__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  font-size: 22px;
+  font-weight: 700;
+  color: #1b2a5c;
+}
+.ad__kicker { color: #333; font-weight: 700; }
+.ad__code { color: #1b2a5c; font-weight: 700; }
+.ad__ganesh { color: var(--red); font-weight: 700; font-size: 19px; }
+
+.ad__name {
+  font-family: 'Anton', sans-serif;
+  font-size: 78px;
+  line-height: 0.98;
+  text-align: center;
+  color: #1b2a5c;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.ad__name em { font-style: normal; color: var(--red-deep); }
+
+.ad__tagline {
+  text-align: center;
+  font-weight: 700;
+  font-size: 26px;
+  color: #123;
+  border-bottom: 3px solid #1b2a5c;
+  padding-bottom: 6px;
+}
+
+.ad__mid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ad__offer {
+  color: var(--red-deep);
+  font-weight: 900;
+  font-size: 30px;
+  line-height: 1.15;
+  text-align: center;
+  flex: 1;
+  white-space: pre-line;
+}
+.ad__services {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  gap: 5px;
+}
+.ad__services span {
+  font-family: 'Anton', sans-serif;
+  font-size: 21px;
+  color: #fff;
+  padding: 5px 9px;
+  border-radius: 3px;
+  text-align: center;
+  white-space: nowrap;
+}
+/* Deterministic chip colours by position. */
+.ad__services span:nth-child(8n+1) { background: #c62828; }
+.ad__services span:nth-child(8n+2) { background: #2e7d32; }
+.ad__services span:nth-child(8n+3) { background: #1565c0; }
+.ad__services span:nth-child(8n+4) { background: #6a1b9a; }
+.ad__services span:nth-child(8n+5) { background: #ad1457; }
+.ad__services span:nth-child(8n+6) { background: #ef6c00; }
+.ad__services span:nth-child(8n+7) { background: #00838f; }
+.ad__services span:nth-child(8n+8) { background: #4527a0; }
+
+.ad__bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 3px solid #1b2a5c;
+  padding-top: 6px;
+  font-weight: 700;
+  font-size: 23px;
+  color: #1b2a5c;
+}
+.ad__phone { color: var(--red); font-weight: 900; font-size: 32px; }
+.ad__addr { font-size: 21px; }

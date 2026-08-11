@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(touch app/__init__.py app/render/__init__.py)",
+      "Bash(.venv/bin/python scripts/render_sample.py)",
+      "Bash(.venv/bin/python scripts/render_sample.py --all)",
+      "Bash(python3 -c ' *)",
+      "Bash(shasum -a 256 out/pipeline/step_*.png)"
+    ]
+  }
+}
