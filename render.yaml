@@ -12,7 +12,10 @@ services:
     plan: free
     region: singapore          # closest to Rajasthan of Render's regions
     healthCheckPath: /health
-    autoDeploy: false          # deploy deliberately, not on every push
+    # Deploy on push. Settings are read at import time, so ANY credential change
+    # needs a restart to take effect — leaving this off meant a new WA_TOKEN sat
+    # in the dashboard while the old container kept serving the expired one.
+    autoDeploy: true
 
     envVars:
       # Set these in the Render dashboard — never commit them.
