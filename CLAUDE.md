@@ -362,9 +362,17 @@ Parked on his instruction, 2026-08-11. Raising these as blockers is noise until 
   MVP needs no object storage. (The *database* need in "Cutting across everything" is separate
   and still real.)
 - **Milestone 5, web archive** — parked entirely.
-- **Brand identity** — stays placeholder. **The product is meant to be general across
-  reporters**, not built around one person; keep `Reporter` fully parameterised and never
-  hardcode his details.
+- **Brand identity** — **decided 2026-08-12**: brand `पचेवर एक्सप्रेस`, reporter
+  `राकेश व्यास (पत्रकार)`, place `पचेवर`. Lives in `app/reporters.py` as seed data, not
+  hardcoded in templates — **the product stays general across reporters**, and
+  `reporter_for(wa_id)` is the seam for a second town. Still awaiting from the client:
+  **tagline, phone number, WhatsApp Channel link** — all obvious placeholders today.
+  His photo goes at `asset/reporter/rakesh-vyas.jpg`; a missing file logs a warning and falls
+  back to the sample crop rather than rendering a broken image.
+- **A Devanagari brand name broke the header.** `Anton` is Latin-only — it has *none* of the
+  14 characters in `पचेवर एक्सप्रेस`. Every Anton rule is now
+  `'Anton', 'Noto Sans Devanagari', sans-serif`, so Latin stays Anton and Devanagari falls
+  through per-character. **Check glyph coverage before using Anton for anything new.**
 - **Rate card figures** — the client sets prices, not us. Numbers stay obvious placeholders, and
   the rate card must remain isolated from the pamphlet flow.
 

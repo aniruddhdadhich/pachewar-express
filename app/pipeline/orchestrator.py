@@ -30,7 +30,8 @@ from app.render.models import (
     Reporter,
 )
 from app.render.pamphlet import render_pamphlet
-from app.render.samples import SAMPLE_ADVERTISER, SAMPLE_REPORTER
+from app.render.samples import SAMPLE_ADVERTISER
+from app.reporters import DEFAULT_REPORTER
 from app.store import media
 from app.whatsapp.client import Button, WhatsAppClient, get_client
 from app.whatsapp.types import InboundMessage, MessageKind
@@ -120,7 +121,7 @@ class Bot:
             cleaner=overrides.get("cleaner") or get_cleaner(),
             sessions=overrides.get("sessions") or InMemorySessionStore(),
             glossary=overrides.get("glossary") or default_glossary,
-            reporter=overrides.get("reporter") or SAMPLE_REPORTER,
+            reporter=overrides.get("reporter") or DEFAULT_REPORTER,
             publisher=overrides.get("publisher") or PublishService.build(),
             ads=overrides.get("ads") or default_repository,
             advertiser=overrides.get("advertiser", SAMPLE_ADVERTISER),

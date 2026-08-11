@@ -16,7 +16,13 @@
       "Bash(echo \"exit: $?\")",
       "Bash(docker exec *)",
       "Bash(docker exec iso python -c ' *)",
-      "Bash(git check-ignore *)"
+      "Bash(git check-ignore *)",
+      "Bash(cd \"/Users/aniruddhdadhich\" && find Desktop Downloads -maxdepth 2 -type f \\\\\\( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \\\\\\) -newermt '-3 hours' 2>/dev/null | head -10; echo \"--- in project ---\"; find \"/Users/aniruddhdadhich/Desktop/News Project/asset\" -type f | head -10)",
+      "Read(//Users/aniruddhdadhich/**)",
+      "Bash(.venv/bin/pip install *)",
+      "Bash(uv pip *)",
+      "Bash(python3 -)",
+      "Bash(mkdir -p asset/reporter)"
     ]
   }
 }

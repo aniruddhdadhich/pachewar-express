@@ -30,8 +30,8 @@
   /* Sampled from asset/reference/sample.jpeg by region median. */
   --red: #fb040b;
   --red-deep: #aa0104;
-  --navy: #09132e;
-  --navy-bar: #0e152e;
+  --navy: #101017;
+  --navy-bar: #171720;
   --yellow: #fde200;
   --amber: #f9b030;
   --white: #ffffff;
@@ -40,11 +40,14 @@
   --H: 1920px;
 
   /* Band heights, proportional to the reference pamphlet. */
-  --h-strip: 45px;
+  --h-strip: 58px;
   --h-datebar: 63px;
   --h-headlines: 120px;
   --h-collage: 490px;
-  --h-reporter: 150px;
+  /* Tall enough to contain the enlarged reporter cut-out (222px) so it only
+     just breaks the top edge — otherwise a full-length story's last line can
+     collide with his head. */
+  --h-reporter: 205px;
   --h-ad: 400px;
 
   --gutter: 10px;
@@ -120,16 +123,16 @@ html, body {
   color: var(--white);
   font-weight: 700;
   font-size: 27px;
-  line-height: 1;
+  line-height: 1.35;
   white-space: nowrap;
-  overflow: hidden;
 }
 .strip__brand {
   color: var(--white);
-  font-family: 'Anton', sans-serif;
-  font-size: 28px;
+  font-family: 'Anton', 'Noto Sans Devanagari', sans-serif;
+  font-weight: 900;   /* picks Noto Black for the Devanagari fallback */
+  font-size: 33px;
   letter-spacing: 0.02em;
-  line-height: 1;
+  line-height: 1.2;
   white-space: nowrap;
 }
 
@@ -151,7 +154,7 @@ html, body {
   white-space: nowrap;
 }
 .datebar__news {
-  font-family: 'Anton', sans-serif;
+  font-family: 'Anton', 'Noto Sans Devanagari', sans-serif;
   font-size: 56px;
   line-height: 1;
   color: var(--yellow);
@@ -188,7 +191,7 @@ html, body {
   overflow: hidden;
 }
 .headlines__word {
-  font-family: 'Anton', sans-serif;
+  font-family: 'Anton', 'Noto Sans Devanagari', sans-serif;
   font-size: 116px;
   line-height: 1;
   color: var(--white);
@@ -464,10 +467,16 @@ html, body {
   position: absolute;
   left: 8px;
   bottom: 0;
-  height: 148px;
+  height: 222px;
   width: auto;
   object-fit: contain;
   object-position: bottom;
+  /* A dark suit on a dark navy strip is nearly the same colour, so the figure
+     dissolves into the background. drop-shadow follows the PNG's alpha
+     silhouette (not its bounding box), giving a rim light that separates him
+     whatever he is wearing. A light shirt would still be the better fix. */
+  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.55))
+          drop-shadow(0 3px 7px rgba(0, 0, 0, 0.65));
 }
 .socials {
   display: flex;
@@ -491,8 +500,8 @@ html, body {
   position: absolute;
   right: 14px;
   bottom: 12px;
-  width: 132px;
-  height: 96px;
+  width: 152px;
+  height: 112px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -507,9 +516,16 @@ html, body {
 .starburst span {
   color: #8a0000;
   font-weight: 900;
-  font-size: 21px;
-  line-height: 1.05;
+  font-size: 22px;
+  line-height: 1.1;
   text-align: center;
+  /* min-width:0 lets a two-word brand wrap inside the star instead of
+     overflowing it — flex items default to min-width:auto and refuse to
+     shrink below their content. */
+  width: 100%;
+  min-width: 0;
+  padding: 0 14px;
+  overflow-wrap: break-word;
 }
 
 /* Channel invite line — the growth loop (CLAUDE.md §3). */
@@ -560,7 +576,7 @@ html, body {
 .ad__ganesh { color: var(--red); font-weight: 700; font-size: 19px; }
 
 .ad__name {
-  font-family: 'Anton', sans-serif;
+  font-family: 'Anton', 'Noto Sans Devanagari', sans-serif;
   font-size: 78px;
   line-height: 0.98;
   text-align: center;
@@ -600,7 +616,7 @@ html, body {
   gap: 5px;
 }
 .ad__services span {
-  font-family: 'Anton', sans-serif;
+  font-family: 'Anton', 'Noto Sans Devanagari', sans-serif;
   font-size: 21px;
   color: #fff;
   padding: 5px 9px;

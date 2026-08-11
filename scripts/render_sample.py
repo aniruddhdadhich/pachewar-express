@@ -14,6 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.render.browser import pool  # noqa: E402
+from app.reporters import DEFAULT_REPORTER  # noqa: E402
 from app.render.pamphlet import render_pamphlet  # noqa: E402
 from app.render.samples import (  # noqa: E402
     BODY_LONG,
@@ -28,6 +29,10 @@ OUT = Path(__file__).resolve().parents[1] / "out"
 
 
 async def one(name: str, pamphlet, results: list) -> None:
+    # Preview the real product, not the test fixture: samples.py keeps
+    # placeholder brand values because the tests depend on them, but this script
+    # exists to show what actually ships.
+    pamphlet.reporter = DEFAULT_REPORTER
     r = await render_pamphlet(pamphlet, OUT / f"{name}.png")
     flag = "  <-- OVERFLOWS AT FLOOR, tighten prose" if r.needs_tightening else ""
     results.append((name, r))

@@ -17,7 +17,7 @@ from fastapi.responses import HTMLResponse
 from app.ads.models import AdvertiserRecord, SlotType
 from app.ads.ratecard import render_ratecard
 from app.ads.repository import repository
-from app.render.samples import SAMPLE_REPORTER
+from app.reporters import DEFAULT_REPORTER
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -68,7 +68,7 @@ async def schedule(day: date | None = None) -> dict:
 
 @router.get("/ratecard.png")
 async def ratecard() -> Response:
-    png = await render_ratecard(SAMPLE_REPORTER)
+    png = await render_ratecard(DEFAULT_REPORTER)
     return Response(content=png, media_type="image/png")
 
 
