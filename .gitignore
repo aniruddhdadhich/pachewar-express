@@ -12,10 +12,10 @@ venv/
 .env.*
 !.env.example
 
-# Render output
+# Render output. `out/` is the only place renders are written, so do NOT add a
+# blanket *.png here — that silently excluded the reporter cut-out from the
+# repo, and the deployed container fell back to the sample crop.
 out/
-*.png
-!asset/reference/*.png
 
 # OS / editor
 .DS_Store
