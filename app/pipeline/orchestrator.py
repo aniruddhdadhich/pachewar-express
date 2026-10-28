@@ -30,7 +30,6 @@ from app.render.models import (
     Reporter,
 )
 from app.render.pamphlet import render_pamphlet
-from app.render.samples import SAMPLE_ADVERTISER
 from app.reporters import DEFAULT_REPORTER
 from app.store import media
 from app.whatsapp.client import Button, WhatsAppClient, get_client
@@ -124,12 +123,13 @@ class Bot:
             reporter=overrides.get("reporter") or DEFAULT_REPORTER,
             publisher=overrides.get("publisher") or PublishService.build(),
             ads=overrides.get("ads") or default_repository,
-            advertiser=overrides.get("advertiser", SAMPLE_ADVERTISER),
+            advertiser=overrides.get("advertiser"),
         )
 
     def _advertiser_for(self, day: date) -> Advertiser | None:
-        """A scheduled advertiser wins; `self.advertiser` is the fallback for
-        days with nothing sold."""
+        """A scheduled advertiser wins. `self.advertiser` is an explicit override
+        only; days with nothing sold get NO footer, because a placeholder ad in a
+        real pamphlet is worse than an honest blank (client, 2026-10-29)."""
         if self.ads is not None and (creative := self.ads.creative_for(day)):
             return creative
         return self.advertiser

@@ -9,14 +9,34 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import io
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 import httpx
+from PIL import Image
 
 from app.config import settings
 
 GRAPH = "https://graph.facebook.com"
+
+# Cloud API rejects images over 5MB. A 2160x3840 pamphlet PNG routinely exceeds
+# that — four detailed photos, or the newsprint theme's paper grain, which is
+# noise and therefore incompressible — so every image goes out as JPEG.
+JPEG_QUALITY = 92
+
+
+def as_jpeg(image: bytes) -> bytes:
+    """Re-encode for WhatsApp. It re-encodes every image to JPEG on delivery
+    anyway, so sending one costs the reader nothing and cuts the upload ~4x."""
+    with Image.open(io.BytesIO(image)) as im:
+        if im.format == "JPEG":
+            return image
+        out = io.BytesIO()
+        # 4:4:4 chroma keeps the red headline and the leheriya edges crisp;
+        # the default 4:2:0 smears saturated colour against the paper.
+        im.convert("RGB").save(out, "JPEG", quality=JPEG_QUALITY, subsampling=0, optimize=True)
+        return out.getvalue()
 
 
 @dataclass(slots=True)
@@ -57,19 +77,19 @@ class CloudAPIClient:
             {"to": to, "type": "text", "text": {"body": body, "preview_url": False}}
         )
 
-    async def upload_media(self, data: bytes, mime_type: str = "image/png") -> str:
+    async def upload_media(self, data: bytes, mime_type: str = "image/jpeg") -> str:
         async with httpx.AsyncClient(timeout=120) as client:
             r = await client.post(
                 f"{self._base}/{self._pnid}/media",
                 headers=self._headers,
-                files={"file": ("pamphlet.png", data, mime_type)},
+                files={"file": ("pamphlet.jpg", data, mime_type)},
                 data={"messaging_product": "whatsapp", "type": mime_type},
             )
             r.raise_for_status()
             return r.json()["id"]
 
     async def send_image(self, to: str, image: bytes, caption: str | None = None) -> str:
-        media_id = await self.upload_media(image)
+        media_id = await self.upload_media(as_jpeg(image))
         image_payload: dict[str, Any] = {"id": media_id}
         if caption:
             image_payload["caption"] = caption

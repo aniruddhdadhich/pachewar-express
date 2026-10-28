@@ -1,6 +1,6 @@
 """Local render harness — no WhatsApp, no API keys, no network.
 
-    python scripts/render_sample.py            # the 3-photo reference variant
+    python scripts/render_sample.py            # the 3-photo variant
     python scripts/render_sample.py --all      # every collage + body-length case
 """
 
@@ -46,7 +46,7 @@ async def main(render_all: bool) -> None:
     await pool.start()
     results: list = []
     try:
-        await one("reference_3photo", sample_pamphlet(3), results)
+        await one("pamphlet_3photo", sample_pamphlet(3), results)
 
         if render_all:
             for category, build in CATEGORY_SAMPLES.items():
@@ -56,7 +56,7 @@ async def main(render_all: bool) -> None:
             await one("body_short", sample_pamphlet(3, body=BODY_SHORT), results)
             await one("body_medium", sample_pamphlet(3, body=BODY_MEDIUM), results)
             await one("body_long", sample_pamphlet(3, body=BODY_LONG), results)
-            await one("no_advertiser", sample_pamphlet(3, with_ad=False), results)
+            await one("with_advertiser", sample_pamphlet(3, with_ad=True), results)
             await one(
                 "conjunct_probe",
                 sample_pamphlet(3, body=CONJUNCT_PROBE, headline=CONJUNCT_PROBE),

@@ -18,16 +18,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.config import settings  # noqa: E402
 from app.pipeline.orchestrator import BTN_APPROVE, BTN_EDIT, Bot  # noqa: E402
 from app.render.browser import pool  # noqa: E402
+from app.render.fixtures import photo_paths  # noqa: E402
 from app.whatsapp.client import FakeWhatsAppClient  # noqa: E402
 from app.whatsapp.types import InboundMessage, MessageKind  # noqa: E402
 
 SENDER = "919999900000"
-PHOTOS = Path(__file__).resolve().parents[1] / "asset" / "reference" / "photos"
+
 OUT = Path(__file__).resolve().parents[1] / "out" / "pipeline"
 
 
 def build_client() -> FakeWhatsAppClient:
-    media = {f"photo_{i}": (PHOTOS / f"photo_{i}.jpg").read_bytes() for i in (1, 2, 3)}
+    media = {f"photo_{i}": q.read_bytes() for i, q in enumerate(photo_paths(3), start=1)}
     media["voice_1"] = b"\x00" * 512  # FakeTranscriber ignores the bytes
     media["voice_2"] = b"\x00" * 512
     return FakeWhatsAppClient(media=media)

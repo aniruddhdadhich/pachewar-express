@@ -52,6 +52,11 @@ class Settings(BaseSettings):
     supabase_service_key: str = ""
     supabase_bucket: str = "pamphlets"
 
+    # ── Pamphlet design ──
+    # Theme for news stories (general / crime / politics): a file in
+    # app/templates/themes/. Cards and tables keep their own templates.
+    pamphlet_theme: str = "akhbaar_leheriya"
+
     # ── Local storage (source photos, render archive) ──
     media_dir: Path = ROOT / "out" / "media"
     render_dir: Path = ROOT / "out" / "renders"

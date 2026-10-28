@@ -1,0 +1,185 @@
+{# Direction B — AKHBAAR (newsprint). After Kurdistan24's light cards and the
+   Hindi broadsheet. His reputation was built in print; a pamphlet that looks
+   like a real newspaper says "journalist", not "forward". On paper, the space
+   around a contain-fit photo reads as an ordinary margin. #}
+{% import "themes/_shared.html" as ui %}
+{% set head, tail = p.headline_parts %}
+{% set place = p.item.location_tag or p.reporter.place %}
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<style>
+{% include "static/css/_fonts.css" %}
+{{ ui.grid_css() }}
+{% include "static/css/_ad.css" %}
+
+:root {
+  --paper: #f5f0e5;
+  --paper-2: #e8e0cf;
+  --ink: #141210;
+  --ink-2: #4a453d;
+  --red: #b5121b;
+  --serif: 'Noto Serif Devanagari', 'Eczar', serif;
+  --sans: 'Mukta', 'Noto Sans Devanagari', sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1080px; height: 1920px; background: var(--paper); }
+
+#pamphlet {
+  width: 1080px; height: 1920px;
+  display: flex; flex-direction: column;
+  position: relative;
+  background: var(--paper);
+  color: var(--ink);
+  overflow: hidden;
+  font-family: var(--serif);
+  -webkit-font-smoothing: antialiased;
+}
+/* Paper grain — fractal noise, multiplied in faintly. Inline SVG, no fetch. */
+#pamphlet::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 5;
+  opacity: .32; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .4  0 0 0 0 .32  0 0 0 .5 0'/></filter><rect width='240' height='240' filter='url(%23n)'/></svg>");
+}
+
+/* ── Nameplate ── */
+.plate { flex: none; padding: 30px 44px 0; text-align: center; }
+.plate__tag {
+  margin-bottom: 14px;   /* the nameplate's matras rise well above its x-height */
+  font-family: var(--sans); font-weight: 600; font-size: 23px;
+  color: var(--ink-2); letter-spacing: .02em;
+}
+.plate__name {
+  font-weight: 900; font-stretch: 78%;
+  font-size: 118px; line-height: 1.12;
+  letter-spacing: -0.01em;
+}
+/* Broadsheet double rule: thick over thin, with the dateline between rules. */
+.plate__rule { border-top: 5px solid var(--ink); border-bottom: 1.5px solid var(--ink); height: 9px; }
+.plate__meta {
+  display: flex; justify-content: space-between; align-items: center;
+  font-family: var(--sans); font-weight: 600; font-size: 25px;
+  padding: 10px 2px 9px;
+}
+.plate__meta .cat { color: var(--red); font-weight: 800; }
+.plate__rule--thin { border-top: 1.5px solid var(--ink); }
+
+/* ── Headline ── */
+.hlbox { flex: 0 0 270px; padding: 22px 44px 0; display: flex; align-items: center; }
+.hl {
+  font-weight: 900; font-stretch: 70%;
+  font-size: 84px; line-height: 1.16;
+  letter-spacing: -0.012em;
+}
+.hl em { font-style: normal; color: var(--red); }
+
+/* ── Photos ── */
+.photos { flex: 1; margin: 18px 44px 0; gap: 12px; }
+.photos__cell { background: var(--paper-2); }
+.cap {
+  flex: none; margin: 10px 44px 0;
+  display: flex; justify-content: space-between;
+  font-family: var(--sans); font-size: 22px; color: var(--ink-2);
+}
+.cap b { color: var(--red); font-weight: 800; }
+
+/* ── Story ── */
+.story { flex: 1 1 0; min-height: 0; padding: 22px 44px 22px; display: flex; }
+.story__text {
+  font-weight: 450; font-stretch: 100%;
+  font-size: 40px; line-height: 1.6;
+  border-top: 1.5px solid var(--ink);
+  padding-top: 18px;
+  width: 100%;
+}
+/* Hindi newspaper convention: the story opens with its place, in bold. */
+.story__text .dl { font-weight: 800; color: var(--red); }
+
+/* ── Byline bar ── */
+.by {
+  flex: 0 0 172px;
+  position: relative;
+  background: var(--red);
+  display: flex; align-items: center;
+  padding: 0 40px 0 0;
+  color: #fff;
+}
+.by__face {
+  height: 206px; width: auto; flex: none;
+  align-self: flex-end;
+  margin: 0 12px 0 22px;
+  filter: drop-shadow(0 0 2px rgba(255,255,255,.6));
+}
+.by--noface { padding-left: 44px; }
+.by__who { flex: 1; min-width: 0; }
+.by__name {
+  font-weight: 900; font-stretch: 85%;
+  font-size: 48px; line-height: 1.15;
+}
+.by__role { font-family: var(--sans); font-weight: 600; font-size: 24px; opacity: .88; }
+.by__phone {
+  display: flex; align-items: center; gap: 10px;
+  background: #fff; color: var(--red);
+  font-family: var(--sans); font-weight: 800; font-size: 38px;
+  padding: 8px 24px 10px; border-radius: 999px;
+}
+
+.chan {
+  flex: 0 0 62px;
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  background: var(--ink); color: var(--paper);
+  font-family: var(--sans); font-weight: 600; font-size: 26px;
+}
+.chan b { font-weight: 800; }
+</style>
+</head>
+<body>
+<div id="pamphlet" class="theme-{{ p.item.category.value }}">
+
+  <div class="plate">
+    <div class="plate__tag">{{ p.reporter.tagline }}</div>
+    <div class="plate__name">{{ p.reporter.brand_name }}</div>
+    <div class="plate__rule"></div>
+    <div class="plate__meta">
+      <span>{{ p.date_short }}</span>
+      <span class="cat">{{ p.category_label }}</span>
+    </div>
+    <div class="plate__rule--thin"></div>
+  </div>
+
+  <div class="hlbox">
+    <div class="hl js-fit-headline" data-fit-min="46" data-fit-max="92">
+      {{ head }}{% if tail %}, <em>{{ tail }}</em>{% endif %}
+    </div>
+  </div>
+
+  <div data-photo-zone style="flex: {{ ui.share(p, 2.3, 1.45, 0.9) }} 1 0; min-height: 0; display: flex;">{{ ui.photos(p, "photos", ambient=false) }}</div>
+  {% if p.photo_count %}
+  <div class="cap"><span><b>{{ place }}</b></span><span>फोटो: {{ p.reporter.name }}</span></div>
+  {% endif %}
+
+  <div class="story">
+    <div class="story__text js-fit-body" data-fit-min="26" data-fit-max="46"><span class="dl">{{ place }}।</span> {{ p.item.body }}</div>
+  </div>
+
+  <div class="by{% if not p.reporter.photo %} by--noface{% endif %}">
+    {% if p.reporter.photo %}<img class="by__face" src="{{ p.reporter.photo }}" alt="">{% endif %}
+    <div class="by__who">
+      <div class="by__name">{{ p.reporter.name }}</div>
+      <div class="by__role">{{ p.reporter.designation }}, {{ p.reporter.brand_name }}</div>
+    </div>
+    <div class="by__phone">{{ ui.phone_icon(30) }}{{ p.reporter.phone_display }}</div>
+  </div>
+
+  {% if p.reporter.channel_link %}
+  <div class="chan">{{ ui.whatsapp(34) }} रोज़ की खबरें पाने के लिए जुड़ें → <b>{{ p.reporter.channel_link }}</b></div>
+  {% endif %}
+
+  {% include "partials/_ad_footer.html" %}
+
+</div>
+{{ ui.layout_js() }}
+{% include "partials/_autofit.html" %}
+</body>
+</html>

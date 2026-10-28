@@ -34,6 +34,19 @@ class Category(StrEnum):
     VACANCY = "vacancy"
 
 
+# Shown in the gold dateline chip. This replaced the oversized "HEADLINES"
+# wordmark, which spent 120px of a 1920px page saying nothing.
+CATEGORY_LABELS: dict[Category, str] = {
+    Category.GENERAL: "ताज़ा खबर",
+    Category.CRIME: "क्राइम रिपोर्ट",
+    Category.POLITICS: "राजनीति",
+    Category.SHRADDHANJALI: "श्रद्धांजलि",
+    Category.BADHAI: "हार्दिक बधाई",
+    Category.MANDI_BHAV: "आज का मंडी भाव",
+    Category.VACANCY: "भर्ती सूचना",
+}
+
+
 def _as_url(v: str) -> str:
     """Local paths become absolute file:// URLs so Chromium can load them."""
     if v.startswith(("http://", "https://", "file://", "data:")):
@@ -60,14 +73,23 @@ class Reporter(BaseModel):
     designation: str
     place: str
     phone: str
-    photo: str
-    badge_text: str = "अपडेट"  # yellow starburst, bottom right
+    # Optional: a reporter without a cut-out renders a clean strip rather than
+    # a broken image box.
+    photo: str | None = None
+    badge_text: str = "अपडेट"  # gold brand badge, right of the reporter strip
     channel_link: str | None = None
 
     @field_validator("photo")
     @classmethod
-    def _resolve(cls, v: str) -> str:
-        return _as_url(v)
+    def _resolve(cls, v: str | None) -> str | None:
+        return _as_url(v) if v else None
+
+    @property
+    def phone_display(self) -> str:
+        """The digits as one unbroken run. The conventional 5+5 split was tried
+        and the client preferred it unbroken (2026-10-29)."""
+        digits = "".join(c for c in self.phone if c.isdigit())
+        return digits or self.phone
 
 
 class Advertiser(BaseModel):
@@ -192,3 +214,26 @@ class Pamphlet(BaseModel):
     @property
     def photo_count(self) -> int:
         return len(self.item.photos)
+
+    @property
+    def category_label(self) -> str:
+        return CATEGORY_LABELS.get(self.item.category, CATEGORY_LABELS[Category.GENERAL])
+
+    @property
+    def date_short(self) -> str:
+        """`गुरुवार, 29 अक्टूबर 2026` — the date without the trailing place."""
+        d = self.item.published_on
+        return f"{HI_WEEKDAYS[d.weekday()]}, {d.day} {HI_MONTHS[d.month - 1]} {d.year}"
+
+    @property
+    def headline_parts(self) -> tuple[str, str | None]:
+        """The headline split at its first clause break, for designs that set
+        the two halves differently (a two-tone bar, a red second clause).
+        LLM headlines are usually `<what happened>, <consequence>`; one with no
+        break comes back whole, as (headline, None)."""
+        text = self.item.headline.strip()
+        for mark in (",", " —", ":", "।"):
+            head, sep, tail = text.partition(mark)
+            if sep and head.strip() and tail.strip():
+                return head.strip(), tail.strip()
+        return text, None

@@ -13,8 +13,9 @@ from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
+from app.config import settings
 from app.render.browser import pool
-from app.render.models import Pamphlet
+from app.render.models import NEWS_CATEGORIES, Pamphlet
 
 TEMPLATE_DIR = Path(__file__).resolve().parents[1] / "templates"
 STATIC_DIR = TEMPLATE_DIR / "static"
@@ -41,13 +42,25 @@ class RenderResult:
         return not (self.body_fits and self.headline_fits)
 
 
-def render_html(p: Pamphlet) -> str:
-    template = _env.get_template(f"pamphlet/{p.item.category.value}.html")
-    return template.render(p=p, static=STATIC_DIR.as_uri())
+def template_for(p: Pamphlet) -> str:
+    """News stories go through the configured theme; cards and tables (which a
+    theme doesn't lay out) keep their category's own template."""
+    if p.item.category in NEWS_CATEGORIES:
+        return f"themes/{settings.pamphlet_theme}.html"
+    return f"pamphlet/{p.item.category.value}.html"
 
 
-async def render_pamphlet(p: Pamphlet, out_path: Path | None = None) -> RenderResult:
-    html = render_html(p)
+def render_html(p: Pamphlet, template: str | None = None) -> str:
+    """`template` overrides the choice — used to render one story through every
+    theme for side-by-side comparison."""
+    name = template or template_for(p)
+    return _env.get_template(name).render(p=p, static=STATIC_DIR.as_uri())
+
+
+async def render_pamphlet(
+    p: Pamphlet, out_path: Path | None = None, template: str | None = None
+) -> RenderResult:
+    html = render_html(p, template)
 
     # Served from a real file:// URL rather than set_content, so that the
     # file:// font and photo subresources resolve under the same scheme.

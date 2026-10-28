@@ -1,0 +1,186 @@
+{# Shared by the pamphlet themes. #}
+
+{# Photo grid. `cls` is the concept's own class for styling; `.grid--N` carries
+   the layout. `ambient` paints a blurred copy of each photo behind it so a
+   contain-fit letterbox reads as backdrop rather than as a black bar. #}
+{% macro photos(p, cls, ambient=true) -%}
+{% if p.photo_count %}
+<div class="grid grid--{{ p.photo_count }} {{ cls }}">
+  {% for photo in p.item.photos %}
+  <div class="grid__cell {{ cls }}__cell">
+    {% if ambient %}<div class="{{ cls }}__bg" style="background-image:url('{{ photo.src }}')"></div>{% endif %}
+    <img src="{{ photo.src }}" alt="">
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{%- endmacro %}
+
+{# The grid layouts every concept shares. #}
+{% macro grid_css() -%}
+.grid { display: grid; gap: 10px; min-height: 0; }
+.grid--1 { grid-template: 1fr / 1fr; }
+.grid--2 { grid-template: 1fr / 1fr 1fr; }
+.grid--3 { grid-template: 1fr 1fr / 1fr 1fr; }
+.grid--3 > .grid__cell:first-child { grid-row: 1 / span 2; }
+.grid--4 { grid-template: 1fr 1fr / 1fr 1fr; }
+/* Once __layout has measured the photos, every frame is placed exactly. The
+   grid rules above are only the fallback if that script never runs. */
+.grid.grid--placed { display: block; position: relative; }
+.grid--placed > .grid__cell { position: absolute; }
+.grid__cell { position: relative; overflow: hidden; min-height: 0; }
+.grid__cell img {
+  position: relative; display: block;
+  width: 100%; height: 100%;
+  object-fit: contain;        /* every photo shown COMPLETE — never cover */
+}
+{%- endmacro %}
+
+{# Photo layout — the client's rules (2026-10-29). Runs before auto-fit, once
+   the photos have loaded.
+
+   The photo area A sits between headline and story, and is DIVIDED into one
+   frame per photo — frames always span A's full width:
+
+     1 photo   the whole of A.
+     2 photos  side by side. Similar shapes split ~50/50; a landscape beside a
+               portrait takes up to 70% of the width.
+     3 photos  one photo in a column of 50-60% of the width, the other two
+               stacked top and bottom in the remaining column.
+     4 photos  2x2. Two landscapes + two portraits form a checkerboard:
+               row 1 = landscape, portrait; row 2 = portrait, landscape.
+               Otherwise rows are filled in the order sent.
+
+   HARD RULE: never clip. Each photo is contain-fit inside its frame.
+
+   Frame proportions follow the photos' shapes, so each photo fills its frame.
+   A is only as tall as its frames need (within the budget the template gives
+   it): two landscapes side by side need far less height than a portrait, and
+   the height they don't need goes back to the story. #}
+{% macro layout_js() -%}
+<script>
+window.__layout = function () {
+  const g = document.querySelector('.grid');
+  if (!g) return;
+  const cells = Array.from(g.children);
+  const n = cells.length;
+  if (n < 1 || n > 4) return;
+  const r = cells.map(c => {
+    const i = c.querySelector('img');
+    return i && i.naturalHeight ? i.naturalWidth / i.naturalHeight : 1;
+  });
+
+  const cs = getComputedStyle(g);
+  const gap = parseFloat(cs.columnGap) || 10;
+  const pl = parseFloat(cs.paddingLeft), pr = parseFloat(cs.paddingRight);
+  const pt = parseFloat(cs.paddingTop), pb = parseFloat(cs.paddingBottom);
+  const W = g.clientWidth - pl - pr;
+  const Hmax = g.clientHeight - pt - pb;
+  if (W <= 0 || Hmax <= 0) return;
+
+  // Each rule below sets the frame proportions FROM the photos' shapes, so a
+  // photo fills its frame rather than letterboxing in it. This is deliberately
+  // a rule, not a search: an earlier version scored "most photo area shown",
+  // and since a portrait's area grows quadratically with height, the search
+  // kept giving it the wide frame and letterboxing the landscape — the opposite
+  // of what he asked for.
+  const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+  const W2 = W - gap;   // width left for frames once the gutter is taken
+  const shown = (i, w, h) => (w / h > r[i] ? h * h * r[i] : (w * w) / r[i]);
+  const fill = frames => frames.reduce((s, f) => s + shown(f.i, f.w, f.h), 0)
+                       / frames.reduce((s, f) => s + f.w * f.h, 0);
+
+  // Two photos side by side: width shared in proportion to shape, 30-70%.
+  // The row is as tall as needed for the frames to fill, within the budget.
+  const row = (a, b) => {
+    const wa = W2 * clamp(r[a] / (r[a] + r[b]), 0.3, 0.7), wb = W2 - wa;
+    return { a, b, wa, wb, h: Math.max(wa / r[a], wb / r[b]) };
+  };
+  const rowFrames = (R, y, h) => [
+    { i: R.a, x: 0, y, w: R.wa, h },
+    { i: R.b, x: R.wa + gap, y, w: R.wb, h },
+  ];
+
+  let best;
+  if (n === 1) {
+    const H = Math.min(Hmax, W / r[0]);
+    best = { H, frames: [{ i: 0, x: 0, y: 0, w: W, h: H }] };
+  }
+  if (n === 2) {
+    const R = row(0, 1), H = Math.min(Hmax, R.h);
+    best = { H, frames: rowFrames(R, 0, H) };
+  }
+  if (n === 3) {
+    // Try each photo in the big column. Its width is solved so the column and
+    // the two-photo stack beside it want the same height, then held to 50-60%.
+    for (let big = 0; big < 3; big++) {
+      const [a, b] = [0, 1, 2].filter(i => i !== big);
+      const k = 1 / r[a] + 1 / r[b];
+      const wl = W2 * clamp((W2 * k + gap) / (1 / r[big] + k) / W2, 0.5, 0.6), wr = W2 - wl;
+      const H = Math.min(Hmax, Math.max(wl / r[big], wr * k + gap));
+      const ht = (H - gap) * (1 / r[a]) / k;   // split the stack by the photos' heights
+      const frames = [
+        { i: big, x: 0, y: 0, w: wl, h: H },
+        { i: a, x: wl + gap, y: 0, w: wr, h: ht },
+        { i: b, x: wl + gap, y: ht + gap, w: wr, h: H - gap - ht },
+      ];
+      const f = fill(frames) + (big === 0 ? 0.03 : 0);   // photo 1 wins a close call
+      if (!best || f > best.f) best = { f, H, frames };
+    }
+  }
+  if (n === 4) {
+    // Two landscapes + two portraits: his checkerboard. Otherwise the pairing
+    // that fills best, the order he sent winning a close call.
+    const portrait = i => r[i] < 0.95;
+    const P = [0, 1, 2, 3].filter(portrait), L = [0, 1, 2, 3].filter(i => !portrait(i));
+    const pairings = P.length === 2
+      ? [[[L[0], P[0]], [P[1], L[1]]]]
+      : [[[0, 1], [2, 3]], [[0, 2], [1, 3]], [[0, 3], [1, 2]]];
+    pairings.forEach(([p1, p2], k) => {
+      const R1 = row(...p1), R2 = row(...p2);
+      const H = Math.min(Hmax, R1.h + R2.h + gap);
+      const scale = (H - gap) / (R1.h + R2.h);     // over budget: both rows shrink alike
+      const h1 = R1.h * scale, h2 = R2.h * scale;
+      const frames = [...rowFrames(R1, 0, h1), ...rowFrames(R2, h1 + gap, h2)];
+      const f = fill(frames) + (k === 0 ? 0.02 : 0);
+      if (!best || f > best.f) best = { f, H, frames };
+    });
+  }
+
+  g.classList.add('grid--placed');
+  for (const f of best.frames) {
+    Object.assign(cells[f.i].style, {
+      left: (pl + f.x) + 'px', top: (pt + f.y) + 'px',
+      width: f.w + 'px', height: f.h + 'px',
+    });
+  }
+
+  // Give the height the photos don't need back to the story.
+  const used = best.H + pt + pb;
+  const slack = g.clientHeight - used;
+  const column = getComputedStyle(g.parentElement).flexDirection === 'column';
+  if (column) g.style.flex = '0 0 ' + used + 'px';
+  else { g.style.height = used + 'px'; g.style.alignSelf = 'flex-start'; }
+  const zone = g.closest('[data-photo-zone]');
+  if (zone && zone !== g && slack > 1) {
+    zone.style.flex = '0 0 ' + (zone.getBoundingClientRect().height - slack) + 'px';
+  }
+};
+</script>
+{%- endmacro %}
+
+{# How much of the free height the photos get, relative to the story's 1.
+   A 45-word story and a 140-word story cannot share a split, any more than
+   they can share a font size. #}
+{% macro share(p, short, medium, long) -%}
+{%- set words = p.item.body.split() | length -%}
+{{ short if words < 60 else (medium if words < 100 else long) }}
+{%- endmacro %}
+
+{% macro whatsapp(size=36) -%}
+<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#128C4A"/><path fill="#fff" d="M16 7c-5 0-9 4-9 9 0 1.6.4 3.1 1.2 4.4L7 25l4.8-1.2c1.3.7 2.7 1.1 4.2 1.1 5 0 9-4 9-9s-4-8.9-9-8.9zm5.2 12.7c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-1.7-.1-.4-.1-.9-.3-1.5-.6-2.7-1.2-4.4-3.9-4.5-4.1-.1-.2-1.1-1.4-1.1-2.6 0-1.2.6-1.8.9-2.1.2-.2.5-.3.7-.3h.5c.2 0 .4-.1.6.5l.8 2c.1.2.1.3 0 .5l-.4.5-.3.3c-.1.1-.2.3 0 .5.1.2.7 1.1 1.4 1.8.9.8 1.7 1.1 1.9 1.2.2.1.4.1.5-.1l.8-.9c.2-.2.3-.2.5-.1l2 1c.2.1.4.2.4.3.1.2.1.7-.1 1.3z"/></svg>
+{%- endmacro %}
+
+{% macro phone_icon(size=26) -%}
+<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.2.4 2.4.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.4 0 .8-.2 1l-2.3 2.2z"/></svg>
+{%- endmacro %}

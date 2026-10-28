@@ -1,0 +1,211 @@
+{# Direction C — LEHERIYA. A signature nobody else in Hindi news has: the
+   wave-dyed pattern of Rajasthani safas and odhnis, used as the masthead and as
+   the ribbons that divide the page. Indigo ground (the block-print dye), rani
+   pink and saffron accents, gold "gota" double-line frames on the photos. #}
+{% import "themes/_shared.html" as ui %}
+{% set head, tail = p.headline_parts %}
+
+{# The pattern: diagonal waves in five dyes. Each use needs its own id. #}
+{% macro leheriya(id, scale=1) -%}
+<svg class="lh" width="100%" height="100%" preserveAspectRatio="none" aria-hidden="true">
+  <defs>
+    <pattern id="{{ id }}" width="160" height="90" patternUnits="userSpaceOnUse"
+             patternTransform="rotate(-30) scale({{ scale }})">
+      <rect width="160" height="90" fill="#f4a21b"/>
+      <path d="M0 9 Q20 1 40 9 T80 9 T120 9 T160 9" stroke="#e0218a" stroke-width="13" fill="none"/>
+      <path d="M0 31 Q20 23 40 31 T80 31 T120 31 T160 31" stroke="#fff1d6" stroke-width="7" fill="none"/>
+      <path d="M0 50 Q20 42 40 50 T80 50 T120 50 T160 50" stroke="#16855a" stroke-width="12" fill="none"/>
+      <path d="M0 72 Q20 64 40 72 T80 72 T120 72 T160 72" stroke="#221c63" stroke-width="13" fill="none"/>
+    </pattern>
+  </defs>
+  <rect width="100%" height="100%" fill="url(#{{ id }})"/>
+</svg>
+{%- endmacro %}
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<style>
+{% include "static/css/_fonts.css" %}
+{{ ui.grid_css() }}
+{% include "static/css/_ad.css" %}
+
+:root {
+  --indigo: #1a1550;
+  --indigo-2: #120e3a;
+  --rani: #e0218a;
+  --saffron: #f7a51c;
+  --gold: #ffc94a;
+  --cream: #fff4e0;
+  --muted: rgba(255, 244, 224, .66);
+  --display: 'Anek Devanagari', 'Mukta', sans-serif;
+  --body: 'Mukta', 'Noto Sans Devanagari', sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1080px; height: 1920px; background: var(--indigo); }
+
+#pamphlet {
+  width: 1080px; height: 1920px;
+  display: flex; flex-direction: column;
+  background: radial-gradient(120% 60% at 50% 0%, #2a2378 0%, var(--indigo) 55%, var(--indigo-2) 100%);
+  overflow: hidden;
+  font-family: var(--body);
+  color: var(--cream);
+  -webkit-font-smoothing: antialiased;
+}
+.lh { display: block; position: absolute; inset: 0; }
+
+/* ── Leheriya masthead with an indigo cartouche ── */
+.band { flex: 0 0 176px; position: relative; display: flex; align-items: center; justify-content: center; }
+.cartouche {
+  position: relative;
+  background: var(--indigo);
+  padding: 12px 46px 18px;
+  border-radius: 14px;
+  /* Gota-patti double line: gold, indigo gap, gold. */
+  box-shadow: 0 0 0 3px var(--gold), 0 0 0 8px var(--indigo), 0 0 0 10px var(--gold),
+              0 10px 30px rgba(0,0,0,.45);
+  text-align: center;
+}
+.cartouche__name { font-family: 'Rozha One', serif; font-size: 74px; line-height: 1.05; color: var(--cream); }
+
+.meta {
+  flex: 0 0 74px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 44px;
+}
+.meta__date { font-weight: 600; font-size: 26px; color: var(--muted); }
+.meta__date b { color: var(--cream); font-weight: 700; }
+.meta__tags { display: flex; gap: 10px; }
+.meta__place {
+  font-family: var(--display); font-variation-settings: 'wght' 800, 'wdth' 90;
+  font-size: 26px; line-height: 1;
+  background: var(--saffron); color: var(--indigo-2);
+  padding: 9px 18px 11px; border-radius: 999px;
+}
+.meta__cat {
+  font-family: var(--display); font-variation-settings: 'wght' 800, 'wdth' 90;
+  font-size: 26px; line-height: 1;
+  background: var(--rani); color: #fff;
+  padding: 9px 18px 11px; border-radius: 999px;
+}
+
+/* ── Photos in gold double frames ── */
+.photos { flex: 1; margin: 6px 44px 0; gap: 22px; padding: 10px; }
+.photos__cell {
+  border-radius: 6px;
+  box-shadow: 0 0 0 3px var(--gold), 0 0 0 7px var(--indigo), 0 0 0 9px var(--gold);
+  background: #000;
+}
+.photos__bg {
+  position: absolute; inset: -40px;
+  background-size: cover; background-position: center;
+  filter: blur(28px) brightness(.5) saturate(1.3);
+}
+.chip {
+  position: absolute; top: 14px; left: 14px; z-index: 2;
+  font-family: var(--display); font-variation-settings: 'wght' 800, 'wdth' 90;
+  font-size: 28px; line-height: 1;
+  background: var(--saffron); color: var(--indigo-2);
+  padding: 9px 18px 11px; border-radius: 6px;
+}
+
+/* ── Headline ── */
+.hlbox { flex: 0 0 264px; padding: 26px 50px 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.hl {
+  font-family: var(--display); font-variation-settings: 'wght' 800, 'wdth' 86;
+  font-size: 74px; line-height: 1.2;
+  text-align: center; color: var(--cream);
+}
+.hl em { font-style: normal; color: var(--gold); }
+.divider { position: relative; width: 240px; height: 12px; margin-top: 18px; border-radius: 6px; overflow: hidden; flex: none; }
+
+/* ── Story ── */
+.story { flex: 1 1 0; min-height: 0; padding: 24px 56px 20px; display: flex; }
+.story__text { font-size: 40px; line-height: 1.58; width: 100%; }
+
+/* ── Byline ── */
+.ribbon { flex: 0 0 14px; position: relative; overflow: hidden; }
+.by {
+  flex: 0 0 156px;
+  display: flex; align-items: center; gap: 18px;
+  padding: 0 40px 0 0;
+  background: var(--indigo-2);
+  overflow: hidden;
+}
+.by__face { height: 168px; width: auto; align-self: flex-end; margin-left: 24px; flex: none;
+  filter: drop-shadow(0 0 2px rgba(255,201,74,.7)); }
+.by--noface { padding-left: 44px; }
+.by__who { flex: 1; min-width: 0; }
+.by__name { font-family: var(--display); font-variation-settings: 'wght' 800, 'wdth' 92; font-size: 42px; line-height: 1.1; }
+.by__role { font-weight: 600; font-size: 24px; color: var(--muted); }
+.by__phone {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--rani); color: #fff;
+  font-family: var(--display); font-variation-settings: 'wght' 800, 'wdth' 95;
+  font-size: 36px; padding: 9px 24px 11px; border-radius: 999px;
+}
+.chan {
+  flex: 0 0 64px;
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  background: var(--saffron); color: var(--indigo-2);
+  font-family: var(--display); font-variation-settings: 'wght' 700, 'wdth' 92;
+  font-size: 27px;
+}
+.chan b { font-variation-settings: 'wght' 800, 'wdth' 92; font-weight: normal; }
+</style>
+</head>
+<body>
+<div id="pamphlet" class="theme-{{ p.item.category.value }}">
+
+  <div class="band">
+    {{ leheriya("lh-band", 1.15) }}
+    <div class="cartouche"><div class="cartouche__name">{{ p.reporter.brand_name }}</div></div>
+  </div>
+
+  <div class="meta">
+    <div class="meta__date"><b>{{ p.date_short.split(', ')[1] }}</b> · {{ p.date_short.split(', ')[0] }}</div>
+    <div class="meta__tags">
+      {% if p.item.location_tag %}<span class="meta__place">{{ p.item.location_tag }}</span>{% endif %}
+      <span class="meta__cat">{{ p.category_label }}</span>
+    </div>
+  </div>
+
+  {% if p.photo_count %}
+  <div data-photo-zone style="flex: {{ ui.share(p, 2.4, 1.5, 0.95) }} 1 0; min-height: 0; position: relative; display: flex;">
+    {{ ui.photos(p, "photos") }}
+  </div>
+  {% endif %}
+
+  <div class="hlbox">
+    <div class="hl js-fit-headline" data-fit-min="44" data-fit-max="80">
+      {{ head }}{% if tail %}, <em>{{ tail }}</em>{% endif %}
+    </div>
+    <div class="divider">{{ leheriya("lh-div", 0.6) }}</div>
+  </div>
+
+  <div class="story">
+    <div class="story__text js-fit-body" data-fit-min="26" data-fit-max="46">{{ p.item.body }}</div>
+  </div>
+
+  <div class="ribbon">{{ leheriya("lh-rib", 0.5) }}</div>
+  <div class="by{% if not p.reporter.photo %} by--noface{% endif %}">
+    {% if p.reporter.photo %}<img class="by__face" src="{{ p.reporter.photo }}" alt="">{% endif %}
+    <div class="by__who">
+      <div class="by__name">{{ p.reporter.name }}</div>
+      <div class="by__role">{{ p.reporter.designation }} · {{ p.reporter.place }}</div>
+    </div>
+    <div class="by__phone">{{ ui.phone_icon(28) }}{{ p.reporter.phone_display }}</div>
+  </div>
+
+  {% if p.reporter.channel_link %}
+  <div class="chan">{{ ui.whatsapp(36) }} व्हाट्सएप चैनल से जुड़ें → <b>{{ p.reporter.channel_link }}</b></div>
+  {% endif %}
+
+  {% include "partials/_ad_footer.html" %}
+
+</div>
+{{ ui.layout_js() }}
+{% include "partials/_autofit.html" %}
+</body>
+</html>

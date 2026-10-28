@@ -3,9 +3,6 @@
 {% extends "base.html" %}
 {% set b = p.item.badhai %}
 
-{% block banner_class %}headlines__word--hi{% endblock %}
-{% block banner_word %}हार्दिक बधाई{% endblock %}
-
 {% block main %}
 <div class="card">
   {% if b.portrait %}<img class="card__portrait" src="{{ b.portrait }}" alt="">{% endif %}

@@ -5,14 +5,15 @@ work for any reporter, not one person — `Reporter` is fully parameterised and 
 real identity is seeded per-reporter from the DB. Never hardcode a real name,
 phone or brand anywhere outside a fixture.
 
-Photos are cropped out of asset/reference/sample.jpeg purely as test material.
+Photos are synthetic (app/render/fixtures.py), generated on demand — there is no
+reference pamphlet in the repo any more.
 """
 
 from __future__ import annotations
 
 from datetime import date
-from pathlib import Path
 
+from app.render.fixtures import photo_paths, portrait_path
 from app.render.models import (
     Advertiser,
     Badhai,
@@ -26,8 +27,6 @@ from app.render.models import (
     VacancyDetail,
 )
 
-REF = Path(__file__).resolve().parents[2] / "asset" / "reference" / "photos"
-
 # Pitfall #1: conjuncts must shape correctly. Render this and eyeball it.
 CONJUNCT_PROBE = "क्ष त्र ज्ञ द्व श्री हिं द्वि र्क कर्त्ता विद्वान् राष्ट्र"
 
@@ -39,11 +38,15 @@ SAMPLE_REPORTER = Reporter(
     designation="चीफ एडिटर",
     place="नगर",
     phone="90000 00000",
-    photo=str(REF / "reporter.jpg"),
+    photo=None,
     badge_text="नगर अपडेट",
     channel_link="whatsapp.com/channel/example",
 )
 
+# Only ever used by the ad-system tests and the rate card. A pamphlet does NOT
+# get an advertiser unless a real `advertisers` record covers that day — most
+# days have no ad sold, and a placeholder ad in a live pamphlet is worse than
+# no ad at all.
 SAMPLE_ADVERTISER = Advertiser(
     kicker="विज्ञापनदाता द्वारा संचालित ...",
     code="IT-GK Code : 00000000",
@@ -79,16 +82,14 @@ BODY_LONG = BODY_MEDIUM + (
 
 
 def _photos(count: int) -> list[Photo]:
-    available = [REF / "photo_1.jpg", REF / "photo_2.jpg", REF / "photo_3.jpg"]
-    # Cycle the three available crops to fill a 4-photo layout.
-    return [Photo(src=str(available[i % len(available)])) for i in range(count)]
+    return [Photo(src=str(p)) for p in photo_paths(count)]
 
 
 def sample_pamphlet(
     photo_count: int = 3,
     body: str = BODY_MEDIUM,
     headline: str = "ग्राम पंचायत में वृक्षारोपण कार्यक्रम",
-    with_ad: bool = True,
+    with_ad: bool = False,
     category: Category = Category.GENERAL,
 ) -> Pamphlet:
     return Pamphlet(
@@ -110,8 +111,9 @@ def _item(**kw) -> NewsItem:
     return NewsItem(**kw)
 
 
-def _wrap(item: NewsItem) -> Pamphlet:
-    return Pamphlet(reporter=SAMPLE_REPORTER, item=item, advertiser=SAMPLE_ADVERTISER)
+def _wrap(item: NewsItem, advertiser: Advertiser | None = None) -> Pamphlet:
+    """No advertiser by default — the footer is sold inventory, not decoration."""
+    return Pamphlet(reporter=SAMPLE_REPORTER, item=item, advertiser=advertiser)
 
 
 def sample_crime() -> Pamphlet:
@@ -152,7 +154,7 @@ def sample_shraddhanjali() -> Pamphlet:
         ),
         condolence=Condolence(
             person_name="स्व. रामप्रसाद जी",
-            portrait=str(REF / "reporter.jpg"),
+            portrait=str(portrait_path()),
             age=72,
             passed_on=date(2026, 8, 9),
             submitted_by="समस्त ग्रामवासी",
@@ -171,7 +173,7 @@ def sample_badhai() -> Pamphlet:
         badhai=Badhai(
             person_name="सुरेश कुमार",
             occasion="प्रशासनिक सेवा में चयन पर",
-            portrait=str(REF / "reporter.jpg"),
+            portrait=str(portrait_path()),
             from_whom="समस्त परिजन एवं मित्रगण",
         ),
     ))

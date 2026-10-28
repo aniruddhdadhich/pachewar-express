@@ -12,7 +12,8 @@ from pydantic import ValidationError
 from app.render.browser import pool
 from app.render.models import Category, MandiRow, NewsItem, Photo
 from app.render.pamphlet import render_html, render_pamphlet
-from app.render.samples import CATEGORY_SAMPLES, REF, sample_mandi
+from app.render.fixtures import photo_paths
+from app.render.samples import CATEGORY_SAMPLES, sample_mandi
 
 
 @pytest.fixture(autouse=True)
@@ -62,7 +63,7 @@ def test_photo_cap_still_applies():
             headline="क",
             category=Category.GENERAL,
             published_on=date(2026, 8, 11),
-            photos=[Photo(src=str(REF / "photo_1.jpg"))] * 5,
+            photos=[Photo(src=str(photo_paths(1)[0]))] * 5,
         )
 
 

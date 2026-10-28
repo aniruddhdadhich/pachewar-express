@@ -1,7 +1,7 @@
 # CLAUDE.md — Hindi Local News Pamphlet Publishing System
 
 Read this at the start of every session. It is the durable contract for this repo.
-Source of truth for scope: [docs/PRJOECT_BRIEF.md](docs/PRJOECT_BRIEF.md). This file is the
+Source of truth for scope: [docs/PROJECT_BRIEF.md](docs/PROJECT_BRIEF.md). This file is the
 condensed, operational version — if the two ever disagree, the brief wins and this file gets fixed.
 
 **What we're building:** a WhatsApp voice-note → branded single-image Hindi news pamphlet →
@@ -67,7 +67,10 @@ shirorekha joins. Chromium's HarfBuzz gets this right.
 > rasterizers** (font embedding + shaping pain).
 
 - Output **1080×1920**, `device_scale_factor=2`.
-- Font **Noto Sans Devanagari** (400/700/900), **self-hosted** — never a CDN.
+- Type system, **all self-hosted** — never a CDN (redesign 2026-10-29):
+  **Rozha One** masthead wordmark · **Anek Devanagari** (variable, wght 100-800,
+  wdth 75-125) headlines and UI · **Mukta** body copy · **Noto Sans Devanagari**
+  fallback only. **Anton is deleted** — Latin-only, and the brand is Devanagari.
 - **Unicode end-to-end.** The Chanakya / 4cLipika / converter / email-to-self workflow
   disappears entirely.
 
@@ -119,32 +122,58 @@ Postgres-backed simple queue — **no Celery, no Redis** at this volume.
 Data model starting point (refine as needed): `reporters`, `news_items`, `media`, `advertisers`,
 `renders`, `publications`, `glossary` — column lists in §6 of the brief.
 
-## 6. Reference pamphlet — layout spec
+## 6. Pamphlet — layout spec
 
-Reference image: **[asset/reference/sample.jpeg](asset/reference/sample.jpeg)** — the directory is
-`asset/`, singular, everywhere. **Look at the image before touching CSS.**
+**Default theme: `akhbaar_leheriya` — chosen by him, 2026-10-29.** News stories (general /
+crime / politics) render through a *theme* in `app/templates/themes/`, picked by
+`settings.pamphlet_theme`. Cards and tables (shraddhanjali, badhai, mandi_bhav, vacancy) keep
+their own templates in `pamphlet/`. Four themes exist and **all are kept** — he wants to expand
+designs and themes later: `akhbaar_leheriya` (default), `akhbaar`, `cinematic`, `leheriya`.
+Compare them all on one story with `scripts/themes.py`.
 
-Top to bottom, as built in the reference:
+There is no reference image. `asset/reference/` was deleted on 2026-10-29 at his instruction.
+References that shaped the themes: Al Jazeera story cards (two-tone headline bars → `cinematic`),
+Kurdistan24's social package (light ground, one brand bar → `akhbaar`), and the Hindi broadsheet.
 
-1. **Red banner strip** — Hindi tagline left; right block: "MALPURA UPDATE" small white above
-   "NEWS" large yellow, red circular badge behind the N.
-2. **Date line** — dark navy bar, white Devanagari: `11 अगस्त 2026, मंगलवार (मालपुरा)`.
-3. **HEADLINES band** — red ground, oversized outlined white wordmark, full bleed.
-4. **Photo collage** — 1–4 photos, CSS grid variant chosen by count, `object-fit: cover` +
-   `object-position: center`. The reference is the **3-photo variant: two stacked left, one tall
-   right**. A yellow location chip (`पचेवर`) overlays the top-right of the tall photo.
-5. **Headline** — crimson box, large yellow bold Devanagari, centered.
-6. **Body** — white text on dark navy, centered, generous line-height.
-7. **Reporter strip** — cut-out reporter photo bottom-left; centered row of circular social icons
-   (WhatsApp, Facebook, Telegram, Instagram, YouTube); yellow starburst badge bottom-right;
-   centered line `जितेन्द्र सिंह नरुका (चीफ एडिटर) मालपुरा 8949990455`.
-8. **Advertiser footer block** — full-width bordered white creative. **Paid inventory.**
+**`akhbaar_leheriya`, top to bottom** — print credibility (his reputation was built at a daily)
+plus exactly one signature element that is unmistakably local:
 
-Deltas to carry into our build: the reference carries **no WhatsApp Channel invite link** — §4.5
-says add one to the footer. The reference file is also ~9:17, slightly narrower than our locked
-1080×1920; **1080×1920 stands**, so expect minor vertical re-proportioning.
+1. **Nameplate** on newsprint (`#f5f0e5` + faint fractal-noise grain): tagline
+   `पचेवर क्षेत्र की हर खबर, सबसे पहले`, brand in **Noto Serif Devanagari 900 at width 78**.
+2. **Leheriya ribbon** — Rajasthan's wave-dyed safa pattern, inline SVG — in place of the
+   broadsheet's thick rule. Then the dateline row: date left, category in red right.
+3. **Headline**, centred: condensed black serif (wdth 70); the clause after the first comma in
+   red (`Pamphlet.headline_parts`).
+4. **Photos** — justified layout, see below. Credit `फोटो: <reporter>` beneath, right-aligned.
+   The place name is NOT repeated under the photos (his call: redundant there).
+5. **Story**, centred, serif, opening with the place in red bold — `बनारस।` — the Hindi
+   newspaper dateline convention.
+6. **Leheriya ribbon**, then the **red byline bar**: cut-out, name, `पत्रकार, <brand>`, and the
+   phone in a white pill as one unbroken run of digits (`9982111841` — his call, not 5+5).
+7. Channel invite bar, ink ground. Advertiser footer only when a day is sold.
 
-**Layout fidelity to the reference matters. Get the pamphlet right before wiring the bot.**
+**Text is centred** in this theme (his call). Body auto-fit runs 26–56px: a short story grows to
+fill the height the photos don't need instead of floating.
+
+**Photo layout — `__layout` in `themes/_shared.html` — his rules, 2026-10-29.** Area A (between
+headline and story) is DIVIDED into one frame per photo, frames spanning A's full width. Frame
+proportions come from the photos' shapes so each photo fills its frame. **Never clip** (contain).
+- **1** — all of A.
+- **2** — side by side; width shared in proportion to shape, held to 30–70%. Similar shapes ≈ 50/50,
+  landscape beside portrait ≈ 70/30.
+- **3** — one photo in a 50–60% column, the other two stacked in the rest. Whichever photo fills
+  the big column best goes there (usually the most portrait-shaped); photo 1 wins a close call.
+- **4** — 2×2. Two landscapes + two portraits = checkerboard (row 1: L, P; row 2: P, L).
+  Otherwise the pairing that fills best, his order winning a close call.
+
+A is only as tall as its frames need, up to the template's budget; the rest goes to the story
+(`data-photo-zone`). **Encode his rules, don't search:** two earlier engines optimised a score
+(total area; then √area) and both produced layouts he rejected — the lead shrunk to a thumbnail,
+then a portrait given the wide frame because its area grows quadratically with height.
+
+**Delivery is JPEG.** WhatsApp Cloud API rejects images over 5MB; the 2160×3840 PNG with paper
+grain is ~5.8MB. `whatsapp/client.py:as_jpeg` re-encodes at q92 with 4:4:4 chroma (keeps the red
+and the leheriya crisp) → ~1.7MB. WhatsApp re-encodes to JPEG anyway, so the reader loses nothing.
 
 ### Template system
 
@@ -293,18 +322,47 @@ Known gaps:
   Expect the first live run to surface token-scope and app-review problems, not code bugs.
 - The publication log is in-memory; it needs the `publications` table to survive a restart, and
   there is no retry-later job for a FAILED row.
-- `reporter.jpg` is a rectangular crop, not a cut-out; needs a transparent PNG.
 - Card/table categories have **no entry point yet** — nothing but tests constructs them. They
   need the admin (Milestone 4) and the scheduled jobs (Milestone 7).
 - Sessions are in-memory: a restart loses in-flight drafts. Acceptable at 5-8/day.
 - ~~No idempotency on `message_id`~~ — **done.** `app/whatsapp/dedupe.py` rejects redelivered
   message ids at the webhook, bounded to 2000 ids. Becomes a unique index when the DB lands.
-- The pamphlet is a structural clone of the reference, not a designed artefact. **He has said
-  design is deferred, not accepted** — revisit before he shows it to advertisers.
+- ~~The pamphlet is a structural clone of the reference~~ — **redesigned 2026-10-29**, see the
+  status block below. Still unproven against *real* photos: every render since the redesign has
+  used synthetic fixtures.
 
-**Open question for him, not for code:** the advertiser footer currently composes onto
-`shraddhanjali` too, putting a third-party ad under a death notice. On that template the paying
-party is the family. Decide whether the footer suppresses there before it ever ships.
+**Open question for him, not for code:** the advertiser footer composes onto `shraddhanjali`
+too, putting a third-party ad under a death notice. On that template the paying party is the
+family. Decide whether the footer suppresses there before it ever ships. (Lower stakes since
+2026-10-29 — the footer is now off unless a day is actually sold — but still live.)
+
+### Redesign — 2026-10-29
+
+Client review of the first build: *"too much of a replica of the reference ... the font is too
+basic, it's like default Hindi font text — makes the whole page dull."* Acted on in full.
+
+- **Reference assets deleted** (`asset/reference/`), on his instruction, so nothing is copied
+  from them again. Fixtures are now generated (`app/render/fixtures.py`) with hostile aspect
+  ratios and corner marks — if a photo is ever cropped, a corner mark goes missing and the bug
+  is visible instead of subtle.
+- **New type system**: Rozha One masthead, Anek Devanagari (variable, condensed axis) headlines,
+  Mukta body. Anton deleted. Coverage probed, conjuncts re-verified — `क्ष त्र ज्ञ द्व श्री`,
+  `द्वि`, `र्क`, `कर्त्ता`, `राष्ट्र` all shape correctly in the new faces.
+- **New palette**: maroon + saffron + cream, replacing fire-engine red + pure yellow.
+- **Layout**: masthead with gold place-seal; "HEADLINES" band replaced by a dateline carrying a
+  category chip; body left-aligned; reporter strip rebuilt with a gold phone pill and brand badge.
+- **Photos never crop.** `object-fit: contain` everywhere, including condolence/badhai portraits,
+  each over a blurred copy of itself. Collage variants re-specified (3 = one tall left, two
+  stacked right).
+- **Social icons cut to WhatsApp only** — the other four pointed at accounts that don't exist.
+- **Advertiser footer is off by default.** `Bot.build()` no longer defaults to `SAMPLE_ADVERTISER`;
+  a pamphlet gets a footer only when an `advertisers` record covers that day.
+- **Phone number confirmed**: `9982111841`, in `app/reporters.py`.
+
+Open from this round, for him not for code: **how election advertising is sold.** Sarpanch and
+Pradhan elections are live in the belt right now and that is the revenue window, but functionary
+ad packages are exactly where editorial credibility gets sold off, and his reputation is the
+asset. Needs a decision on format and labelling before the first one runs.
 
 **Next:** Milestone 5 (Next.js web archive) or Milestone 7 (mandi bhav / vacancy scheduled jobs,
 which finally give the card and table templates a real entry point). Both need no credentials.
@@ -371,14 +429,16 @@ Parked on his instruction, 2026-08-11. Raising these as blockers is noise until 
 - **Brand identity** — **decided 2026-08-12**: brand `पचेवर एक्सप्रेस`, reporter
   `राकेश व्यास (पत्रकार)`, place `पचेवर`. Lives in `app/reporters.py` as seed data, not
   hardcoded in templates — **the product stays general across reporters**, and
-  `reporter_for(wa_id)` is the seam for a second town. Still awaiting from the client:
-  **tagline, phone number, WhatsApp Channel link** — all obvious placeholders today.
-  His photo goes at `asset/reporter/rakesh-vyas.jpg`; a missing file logs a warning and falls
-  back to the sample crop rather than rendering a broken image.
-- **A Devanagari brand name broke the header.** `Anton` is Latin-only — it has *none* of the
-  14 characters in `पचेवर एक्सप्रेस`. Every Anton rule is now
-  `'Anton', 'Noto Sans Devanagari', sans-serif`, so Latin stays Anton and Devanagari falls
-  through per-character. **Check glyph coverage before using Anton for anything new.**
+  `reporter_for(wa_id)` is the seam for a second town. **Phone confirmed 2026-10-29:
+  `9982111841`**, stored as raw digits in `app/reporters.py` and grouped 5+5 for display by
+  `Reporter.phone_display`. Still awaiting from the client: **tagline and WhatsApp Channel
+  link** — both still obvious placeholders. His photo is at `asset/reporter/rakesh-vyas.png`
+  (a real transparent cut-out); a missing file logs a warning and the strip renders without it.
+- ~~A Devanagari brand name broke the header (Anton is Latin-only)~~ — **resolved 2026-10-29
+  by deleting Anton.** The masthead is Rozha One and the display face is Anek Devanagari, both
+  with full Devanagari coverage, verified by cmap probe against
+  `पचेवर एक्सप्रेस क्ष त्र ज्ञ द्व श्री हिं ०१२३456789` — zero missing glyphs in Rozha One,
+  Anek, Mukta and Khand. **Still check coverage before adopting any new face.**
 - **Rate card figures** — the client sets prices, not us. Numbers stay obvious placeholders, and
   the rate card must remain isolated from the pamphlet flow.
 
@@ -410,6 +470,8 @@ app/
     browser.py     BrowserPool — one warm Chromium, reused context
     pamphlet.py    render_pamphlet() -> RenderResult (png + per-region fit status)
     samples.py     placeholder fixtures + CONJUNCT_PROBE
+    fixtures.py    synthetic test photos, generated to out/_fixtures/ on demand —
+                   deliberately hostile aspect ratios + corner marks, so any crop shows
   pipeline/
     orchestrator.py  Bot — the whole loop; all Hindi copy lives here
     session.py     Draft + DraftState machine, in-memory store
@@ -436,20 +498,26 @@ app/
     base.html      full layout + the auto-fit script (window.__fit)
     pamphlet/      one file per category; general.html extends base
     ratecard.html  printable / WhatsApp-shareable advertising rate card
-    partials/      _collage, _socials, _ad_footer
+    themes/        news-story themes: akhbaar_leheriya (DEFAULT), akhbaar, cinematic,
+                   leheriya; _shared.html = photo grid, justified-layout engine, icons
+    partials/      _collage, _ad_footer, _autofit (shared fit script, data-fit-min/max)
     static/css/pamphlet.css   rendered through Jinja so {{ static }} resolves;
                    .theme-<category> redefines the custom properties per category
-    static/fonts/  Noto Sans Devanagari 400/700/900 + Anton — self-hosted, committed
+    static/css/_fonts.css, _ad.css   shared includes (every face declared once)
+    static/fonts/  Noto Serif Devanagari + Eczar + Rozha One + Anek Devanagari (variable)
+                   + Mukta 400-800 + Noto Sans Devanagari (fallback) — self-hosted
 scripts/render_sample.py     --all renders every layout variant to out/
 scripts/run_pipeline.py      replays a full bot conversation, no credentials needed
-tests/                       74 tests, ~44s (render / pipeline / categories / publish / ads)
-asset/reference/             sample.jpeg + photos/ cropped from it as fixtures
-out/                         renders, ingested media, gitignored
+scripts/try_real.py          your own photos + voice note -> pamphlet, no WhatsApp, no deploy
+scripts/themes.py            one story through every theme + a contact sheet
+tests/                       80 tests, ~50s (render / pipeline / categories / publish / ads)
+asset/reporter/              rakesh-vyas.png — the real cut-out. No reference assets.
+out/                         renders, ingested media, _fixtures/, gitignored
 ```
 
 - Pipeline demo: `.venv/bin/python scripts/run_pipeline.py`
 - Layout variants: `.venv/bin/python scripts/render_sample.py --all`
-- Serve: `.venv/bin/uvicorn app.main:app --reload`, then `curl localhost:8000/health`
+- Serve: `.venv/bin/python -m uvicorn app.main:app --reload`, then `curl localhost:8000/health`
 - Tests: `.venv/bin/python -m pytest -q`
 - Credentials: copy `.env.example` to `.env`. **A blank key silently engages a fake** —
   `/health` reports exactly which services are live vs faked. Check it before believing a demo.

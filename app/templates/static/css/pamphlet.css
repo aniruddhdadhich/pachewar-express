@@ -1,56 +1,46 @@
 /* Pamphlet stylesheet. Rendered through Jinja so {{ static }} resolves to a
-   file:// URL — fonts are self-hosted, never a CDN (see CLAUDE.md §3). */
+   file:// URL — fonts are self-hosted, never a CDN (see CLAUDE.md §3).
 
-@font-face {
-  font-family: 'Noto Sans Devanagari';
-  src: url('{{ static }}/fonts/NotoSansDevanagari-Regular.ttf') format('truetype');
-  font-weight: 400;
-  font-display: block;
-}
-@font-face {
-  font-family: 'Noto Sans Devanagari';
-  src: url('{{ static }}/fonts/NotoSansDevanagari-Bold.ttf') format('truetype');
-  font-weight: 700;
-  font-display: block;
-}
-@font-face {
-  font-family: 'Noto Sans Devanagari';
-  src: url('{{ static }}/fonts/NotoSansDevanagari-Black.ttf') format('truetype');
-  font-weight: 900;
-  font-display: block;
-}
-@font-face {
-  font-family: 'Anton';
-  src: url('{{ static }}/fonts/Anton-Regular.ttf') format('truetype');
-  font-weight: 400;
-  font-display: block;
-}
+   Type system (2026-10-29 redesign):
+     Rozha One          masthead wordmark only. High-contrast Devanagari display,
+                        the thing that stops this looking like default Noto.
+     Anek Devanagari    headlines and UI. Variable (wght 100-800, wdth 75-125);
+                        the condensed axis is what makes long Hindi headlines fit.
+     Mukta              body copy. Drawn for Devanagari reading, warmer than Noto.
+     Noto Sans Dev.     last-resort fallback for a glyph the others lack.
+   Anton is gone — it was Latin-only and the masthead is Devanagari now. */
+
+{% include "static/css/_fonts.css" %}
 
 :root {
-  /* Sampled from asset/reference/sample.jpeg by region median. */
-  --red: #fb040b;
-  --red-deep: #aa0104;
-  --navy: #101017;
-  --navy-bar: #171720;
-  --yellow: #fde200;
-  --amber: #f9b030;
+  /* Palette. Deep maroon + saffron + cream reads as Rajasthani and as "printed",
+     where the old fire-engine red + pure yellow read as clip art. Every pair
+     here clears 4.5:1, because this is viewed at thumbnail size on a Moto G. */
+  --ink: #0c0e14;
+  --surface: #161a26;
+  --surface-2: #1e2333;
+  --crimson: #b3121b;
+  --crimson-deep: #76060f;
+  --gold: #f5b301;
+  --gold-bright: #ffcf3d;
+  --cream: #fff6e8;
   --white: #ffffff;
+  --rule: rgba(245, 179, 1, 0.55);
+
+  --font-mast: 'Rozha One', 'Mukta', 'Noto Sans Devanagari', serif;
+  --font-display: 'Anek Devanagari', 'Mukta', 'Noto Sans Devanagari', sans-serif;
+  --font-body: 'Mukta', 'Noto Sans Devanagari', sans-serif;
 
   --W: 1080px;
   --H: 1920px;
 
-  /* Band heights, proportional to the reference pamphlet. */
-  --h-strip: 58px;
-  --h-datebar: 63px;
-  --h-headlines: 120px;
-  --h-collage: 490px;
-  /* Tall enough to contain the enlarged reporter cut-out (222px) so it only
-     just breaks the top edge — otherwise a full-length story's last line can
-     collide with his head. */
-  --h-reporter: 205px;
-  --h-ad: 400px;
+  --h-mast: 170px;
+  --h-dateline: 62px;
+  --h-reporter: 196px;
+  --h-channel: 66px;
+  --h-ad: 380px;
 
-  --gutter: 10px;
+  --gutter: 18px;
 }
 
 /* ── Category palettes ───────────────────────────────────────────────────────
@@ -58,34 +48,35 @@
    recolours the whole subtree without touching a single layout rule. */
 
 .theme-crime {
-  --red: #7f0000; --red-deep: #4a0000;
-  --navy: #150609; --navy-bar: #1c0809;
-  --yellow: #ffcc4d; --amber: #c62828;
+  --crimson: #6d1014; --crimson-deep: #3d0507;
+  --ink: #0d0708; --surface: #1a0e10; --surface-2: #231316;
+  --gold: #e8a33c; --gold-bright: #ffc266;
 }
 .theme-politics {
-  --red: #e05a00; --red-deep: #a33f00;
-  --navy: #0b1c3a; --navy-bar: #0e2246;
-  --yellow: #ffd54f; --amber: #ffa726;
+  --crimson: #0f3d6e; --crimson-deep: #07243f;
+  --ink: #070d16; --surface: #10192a; --surface-2: #162236;
+  --gold: #f0a500; --gold-bright: #ffc64d;
 }
 .theme-shraddhanjali {
-  --red: #3f3f46; --red-deep: #27272a;
-  --navy: #18181b; --navy-bar: #111113;
-  --yellow: #e4e4e7; --amber: #a1a1aa;
+  --crimson: #2f3339; --crimson-deep: #1b1e22;
+  --ink: #101114; --surface: #181a1f; --surface-2: #20232a;
+  --gold: #d8d2c4; --gold-bright: #efeae0; --cream: #f4f1ea;
+  --rule: rgba(216, 210, 196, 0.5);
 }
 .theme-badhai {
-  --red: #c2185b; --red-deep: #880e4f;
-  --navy: #3b0a45; --navy-bar: #2a0733;
-  --yellow: #ffe082; --amber: #ffca28;
+  --crimson: #a81457; --crimson-deep: #6d0735;
+  --ink: #16060f; --surface: #240c1a; --surface-2: #2f1123;
+  --gold: #ffc531; --gold-bright: #ffe08a;
 }
 .theme-mandi_bhav {
-  --red: #1b5e20; --red-deep: #0d3d10;
-  --navy: #08130a; --navy-bar: #0c1a0e;
-  --yellow: #ffeb3b; --amber: #aed581;
+  --crimson: #14562a; --crimson-deep: #093318;
+  --ink: #050f09; --surface: #0c1b12; --surface-2: #112418;
+  --gold: #f2c200; --gold-bright: #ffe066;
 }
 .theme-vacancy {
-  --red: #0d47a1; --red-deep: #08306b;
-  --navy: #06152b; --navy-bar: #0a1c38;
-  --yellow: #ffd600; --amber: #64b5f6;
+  --crimson: #123a8a; --crimson-deep: #081f52;
+  --ink: #050b18; --surface: #0e1628; --surface-2: #141f36;
+  --gold: #ffc400; --gold-bright: #ffdb66;
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -93,8 +84,8 @@
 html, body {
   width: var(--W);
   height: var(--H);
-  font-family: 'Noto Sans Devanagari', sans-serif;
-  background: var(--navy);
+  font-family: var(--font-body);
+  background: var(--ink);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -105,156 +96,196 @@ html, body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--navy);
+  background: var(--ink);
 }
 
-/* ── Header: red tagline row + navy date row, brand lockup on the right ── */
+/* ── Masthead ────────────────────────────────────────────────────────────────
+   Brand set in Rozha One, big, with a gold seal opposite. The old header was a
+   Latin wordmark with a red disc behind an "N" — generic, and it could not even
+   render the Devanagari brand name. */
 
-.strip {
-  height: var(--h-strip);
-  background: var(--red);
+.mast {
+  height: var(--h-mast);
+  flex: none;
+  position: relative;
+  background:
+    radial-gradient(130% 150% at 0% 0%, rgba(255, 255, 255, 0.1), transparent 60%),
+    linear-gradient(135deg, var(--crimson) 0%, var(--crimson-deep) 100%);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 14px;
-  flex: none;
-}
-.strip__tagline {
-  color: var(--white);
-  font-weight: 700;
-  font-size: 27px;
-  line-height: 1.35;
-  white-space: nowrap;
-}
-.strip__brand {
-  color: var(--white);
-  font-family: 'Anton', 'Noto Sans Devanagari', sans-serif;
-  font-weight: 900;   /* picks Noto Black for the Devanagari fallback */
-  font-size: 33px;
-  letter-spacing: 0.02em;
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
-.datebar {
-  height: var(--h-datebar);
-  background: var(--navy-bar);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 14px;
-  flex: none;
-  position: relative;
-}
-.datebar__date {
-  color: var(--white);
-  font-weight: 700;
-  font-size: 34px;
-  line-height: 1;
-  white-space: nowrap;
-}
-.datebar__news {
-  font-family: 'Anton', 'Noto Sans Devanagari', sans-serif;
-  font-size: 56px;
-  line-height: 1;
-  color: var(--yellow);
-  letter-spacing: 0.06em;
-  padding-right: 4px;
-  /* z-index here makes a stacking context, so the ::before disc paints above
-     the datebar background instead of being buried by it. */
-  position: relative;
-  z-index: 1;
-}
-/* Red disc behind the leading N, as in the reference. */
-.datebar__news::before {
-  content: '';
-  position: absolute;
-  left: -16px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 62px;
-  height: 62px;
-  border-radius: 50%;
-  background: var(--red);
-  z-index: -1;
-}
-
-/* ── HEADLINES wordmark band ── */
-
-.headlines {
-  height: var(--h-headlines);
-  background: var(--red);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
+  padding: 0 28px 0 30px;
   overflow: hidden;
 }
-.headlines__word {
-  font-family: 'Anton', 'Noto Sans Devanagari', sans-serif;
-  font-size: 116px;
-  line-height: 1;
-  color: var(--white);
-  letter-spacing: 0.06em;
-  transform: scaleX(1.18) skewX(-6deg);
-  text-shadow: 3px 3px 0 rgba(0, 0, 0, 0.28);
+/* Faint diagonal ribbing — stops the band reading as a flat colour fill. */
+.mast::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    -52deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px 22px);
+  pointer-events: none;
+}
+.mast__left { position: relative; z-index: 1; min-width: 0; }
+.mast__brand {
+  font-family: var(--font-mast);
+  font-size: 92px;
+  line-height: 0.96;
+  color: var(--cream);
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+  text-shadow: 0 4px 0 rgba(0, 0, 0, 0.3);
+}
+.mast__rule {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 7px;
+}
+.mast__rule::before {
+  content: '';
+  width: 56px;
+  height: 5px;
+  background: var(--gold);
+  flex: none;
+}
+.mast__tagline {
+  font-family: var(--font-display);
+  font-variation-settings: 'wght' 500, 'wdth' 92;
+  font-size: 27px;
+  line-height: 1.1;
+  color: rgba(255, 246, 232, 0.92);
   white-space: nowrap;
 }
 
-/* Devanagari banner words (क्राइम, श्रद्धांजलि, मंडी भाव...). Anton has no
-   Devanagari glyphs, so these switch to Noto Black and drop the skew. */
-.headlines__word--hi {
-  font-family: 'Noto Sans Devanagari', sans-serif;
-  font-weight: 900;
-  font-size: 82px;
-  letter-spacing: 0.01em;
-  transform: none;
+/* Gold seal: the place name, which is the one word that tells a reader at a
+   glance whether this pamphlet is about their village. */
+.mast__seal {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 126px;
+  height: 126px;
+  border-radius: 50%;
+  background: linear-gradient(160deg, var(--gold-bright), var(--gold));
+  border: 4px solid rgba(0, 0, 0, 0.22);
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.42);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 6px;
+}
+.mast__seal-place {
+  font-family: var(--font-display);
+  font-variation-settings: 'wght' 800, 'wdth' 88;
+  font-size: 34px;
+  line-height: 1;
+  color: var(--crimson-deep);
+}
+.mast__seal-sub {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.1em;
+  color: rgba(0, 0, 0, 0.6);
+  margin-top: 3px;
 }
 
-/* ── Photo collage: 1-4 photos, layout by count ── */
+/* ── Dateline: date left, category right. This replaced the "HEADLINES" band,
+   which occupied 120px to say nothing. ── */
+
+.dateline {
+  height: var(--h-dateline);
+  flex: none;
+  background: var(--surface-2);
+  border-bottom: 3px solid var(--gold);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--gutter) 0 30px;
+}
+.dateline__date {
+  font-family: var(--font-display);
+  font-variation-settings: 'wght' 600, 'wdth' 95;
+  font-size: 32px;
+  line-height: 1;
+  color: var(--cream);
+}
+.dateline__cat {
+  font-family: var(--font-display);
+  font-variation-settings: 'wght' 800, 'wdth' 85;
+  font-size: 27px;
+  line-height: 1;
+  color: var(--ink);
+  background: var(--gold);
+  padding: 9px 20px 11px;
+  border-radius: 3px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* ── Photo collage ───────────────────────────────────────────────────────────
+   Hard requirement (client, 2026-10-29): every photo must be shown COMPLETE.
+   So object-fit is `contain`, never `cover`. Contain letterboxes, and a black
+   bar looks like a mistake — so each cell paints a blurred, darkened copy of
+   the same photo behind it. The image is whole, the cell is still full-bleed. */
 
 .collage {
-  height: var(--h-collage);
-  flex: none;
+  /* 2:1 against the body, from a zero basis — so the split holds whether or not
+     an advertiser footer is eating 380px off the bottom. */
+  flex: 2 1 0;
+  min-height: 0;
   display: grid;
-  gap: 6px;
+  gap: 7px;
   padding: var(--gutter) var(--gutter) 0;
-  background: var(--navy);
+  background: var(--ink);
   position: relative;
 }
 .collage--1 { grid-template-columns: 1fr; grid-template-rows: 1fr; }
 .collage--2 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; }
+/* 3 photos: one tall on the left, two stacked on the right. */
 .collage--3 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
-/* Reference layout: two stacked left, one tall right. */
-.collage--3 .cell:nth-child(3) { grid-column: 2; grid-row: 1 / span 2; }
+.collage--3 .cell:nth-child(1) { grid-column: 1; grid-row: 1 / span 2; }
 .collage--4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
 
 .cell {
   overflow: hidden;
-  background: #000;
   position: relative;
+  background: #000;
+  border: 2px solid rgba(245, 179, 1, 0.3);
+}
+.cell__bg {
+  position: absolute;
+  /* Over-inset so the blur radius never reveals a soft edge at the cell border. */
+  inset: -36px;
+  background-size: cover;
+  background-position: center;
+  filter: blur(26px) brightness(0.45) saturate(1.3);
 }
 .cell img {
+  position: relative;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
 }
 
-/* Yellow location chip over the collage. */
+/* Location chip over the collage. */
 .chip {
   position: absolute;
-  top: 22px;
-  right: 26px;
-  background: linear-gradient(180deg, var(--amber), #e79412);
-  color: #1a1a1a;
-  font-weight: 900;
-  font-size: 34px;
+  top: calc(var(--gutter) + 14px);
+  right: calc(var(--gutter) + 16px);
+  background: linear-gradient(170deg, var(--gold-bright), var(--gold));
+  color: var(--crimson-deep);
+  font-family: var(--font-display);
+  font-variation-settings: 'wght' 800, 'wdth' 88;
+  font-size: 33px;
   line-height: 1;
-  padding: 10px 30px 14px;
-  border-radius: 8px;
-  border: 3px solid #7a4a06;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+  padding: 11px 26px 14px;
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.55);
   white-space: nowrap;
 }
 
@@ -262,48 +293,56 @@ html, body {
 
 .headline {
   flex: none;
-  margin: var(--gutter) var(--gutter) 0;
-  background: var(--red-deep);
-  border: 3px solid rgba(255, 255, 255, 0.12);
+  margin-top: var(--gutter);
+  background: linear-gradient(100deg, var(--crimson) 0%, var(--crimson-deep) 100%);
+  border-top: 4px solid var(--gold);
+  border-bottom: 4px solid var(--gold);
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 115px;
-  padding: 12px 22px;
+  min-height: 160px;
+  padding: 18px 28px 22px;
   overflow: hidden;
 }
 .headline__text {
-  color: var(--yellow);
-  font-weight: 900;
-  font-size: 58px;
-  line-height: 1.18;
+  font-family: var(--font-display);
+  /* Condensed on purpose: Devanagari words are long, and 85% width buys about
+     two more characters per line before the auto-fit has to shrink anything. */
+  font-variation-settings: 'wght' 800, 'wdth' 85;
+  font-size: 68px;
+  line-height: 1.14;
   text-align: center;
-  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35);
+  color: var(--gold-bright);
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.38);
 }
 
-/* ── Body: the auto-fit region. Takes all remaining vertical space. ── */
+/* ── Body: the auto-fit region ───────────────────────────────────────────────
+   Left-aligned, not centred. Centred Devanagari paragraphs have a ragged left
+   edge, and the eye loses the line start on every return — at 5-8 items a day
+   this is the text he is actually judged on. */
 
 .body {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-height: 0;
-  padding: 16px 26px 8px;
+  padding: 24px 34px 18px;
   display: flex;
   align-items: center;
-  justify-content: center;
   overflow: hidden;
+  background: var(--surface);
 }
 .body__text {
-  color: var(--white);
+  font-family: var(--font-body);
+  color: var(--cream);
   font-weight: 400;
-  font-size: 36px;
-  line-height: 1.5;
-  text-align: center;
+  font-size: 38px;
+  line-height: 1.52;
+  text-align: left;
   width: 100%;
 }
 
 /* ── Portrait cards: shraddhanjali and badhai ────────────────────────────────
-   These are not news layouts. One portrait, a name, a short text — and they are
-   the highest-margin templates in the system, so they get their own structure. */
+   Not news layouts. One portrait, a name, a short text — and the highest-margin
+   templates in the system, so they get their own structure. */
 
 .card {
   flex: 1 1 auto;
@@ -312,64 +351,57 @@ html, body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 16px;
-  padding: 18px 30px;
+  gap: 18px;
+  padding: 22px 34px;
   overflow: hidden;
   text-align: center;
+  background: var(--surface);
 }
 .card__portrait {
   width: 430px;
   height: 520px;
-  object-fit: cover;
-  object-position: center top;
-  border: 9px solid var(--yellow);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+  /* contain, not cover: cropping someone's face out of their own condolence
+     card is the worst place in the system to lose part of an image. */
+  object-fit: contain;
+  background: rgba(0, 0, 0, 0.35);
+  border: 8px solid var(--gold);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55);
   flex: none;
 }
 .card__name {
-  color: var(--yellow);
-  font-weight: 900;
-  font-size: 60px;
-  line-height: 1.15;
+  font-family: var(--font-display);
+  font-variation-settings: 'wght' 800, 'wdth' 90;
+  color: var(--gold-bright);
+  font-size: 62px;
+  line-height: 1.12;
 }
-.card__meta {
-  color: var(--white);
-  font-weight: 700;
-  font-size: 30px;
-  opacity: 0.9;
-}
+.card__meta { color: var(--cream); font-weight: 600; font-size: 30px; opacity: 0.9; }
 .card__text {
-  color: var(--white);
+  color: var(--cream);
   font-weight: 400;
   font-size: 34px;
   line-height: 1.45;
   max-width: 92%;
 }
 .card__from {
-  color: var(--amber);
+  color: var(--gold);
   font-weight: 700;
   font-size: 28px;
-  border-top: 2px solid rgba(255, 255, 255, 0.2);
-  padding-top: 10px;
+  border-top: 2px solid var(--rule);
+  padding-top: 12px;
 }
-.card__om {
-  color: var(--amber);
-  font-size: 44px;
-  font-weight: 900;
-  line-height: 1;
-}
+.card__om { color: var(--gold); font-size: 44px; font-weight: 800; line-height: 1; }
 
-/* ── Mandi bhav: the daily crop price table ──────────────────────────────────
-   Auto-generated, zero reporter effort. This is what makes the channel a daily
-   habit on days with no news. */
+/* ── Mandi bhav: the daily crop price table ── */
 
 .mandi {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 12px var(--gutter);
+  padding: 16px var(--gutter);
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  background: var(--surface);
 }
 /* Font size is set on the wrapper by the auto-fit pass; everything inside is
    sized in em so a 20-crop list shrinks as one unit instead of overflowing. */
@@ -387,25 +419,26 @@ html, body {
   table-layout: fixed;
 }
 .mandi th {
-  background: var(--red-deep);
-  color: var(--yellow);
-  font-weight: 900;
-  font-size: 0.92em;
-  padding: 0.38em 0.44em;
+  background: var(--crimson-deep);
+  color: var(--gold-bright);
+  font-family: var(--font-display);
+  font-variation-settings: 'wght' 800, 'wdth' 90;
+  font-size: 0.94em;
+  padding: 0.4em 0.5em;
   text-align: left;
 }
 .mandi th:not(:first-child), .mandi td:not(:first-child) { text-align: right; }
 .mandi td {
-  color: var(--white);
-  font-weight: 700;
+  color: var(--cream);
+  font-weight: 600;
   font-size: 1em;
-  padding: 0.34em 0.44em;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  padding: 0.36em 0.5em;
+  border-bottom: 1px solid rgba(245, 179, 1, 0.18);
 }
-.mandi tr:nth-child(even) td { background: rgba(255, 255, 255, 0.05); }
+.mandi tr:nth-child(even) td { background: rgba(255, 255, 255, 0.045); }
 .mandi__note {
   flex: none;
-  color: var(--amber);
+  color: var(--gold);
   font-size: 0.68em;
   text-align: center;
   padding-top: 0.5em;
@@ -416,40 +449,31 @@ html, body {
 .vac {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 16px calc(var(--gutter) * 2);
+  padding: 20px calc(var(--gutter) * 2);
   overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 14px;
+  gap: 16px;
+  background: var(--surface);
 }
 .vac__row {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   gap: 20px;
-  border-bottom: 2px dashed rgba(255, 255, 255, 0.25);
-  padding-bottom: 10px;
+  border-bottom: 2px dashed var(--rule);
+  padding-bottom: 11px;
 }
-.vac__label {
-  color: var(--amber);
-  font-weight: 700;
-  font-size: 30px;
-  white-space: nowrap;
-}
+.vac__label { color: var(--gold); font-weight: 700; font-size: 30px; white-space: nowrap; }
 .vac__value {
-  color: var(--white);
-  font-weight: 900;
+  font-family: var(--font-display);
+  font-variation-settings: 'wght' 700, 'wdth' 92;
+  color: var(--cream);
   font-size: 34px;
   text-align: right;
 }
-.vac__note {
-  color: var(--yellow);
-  font-weight: 700;
-  font-size: 30px;
-  text-align: center;
-  padding-top: 4px;
-}
+.vac__note { color: var(--gold-bright); font-weight: 700; font-size: 30px; text-align: center; }
 
 /* ── Reporter strip ── */
 
@@ -457,192 +481,135 @@ html, body {
   height: var(--h-reporter);
   flex: none;
   position: relative;
+  background: linear-gradient(100deg, var(--crimson-deep) 0%, var(--crimson) 100%);
+  border-top: 4px solid var(--gold);
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
-  padding-bottom: 8px;
+  overflow: hidden;
+}
+.reporter::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    -52deg, rgba(255, 255, 255, 0.045) 0 2px, transparent 2px 22px);
 }
 .reporter__photo {
   position: absolute;
-  left: 8px;
+  left: 14px;
   bottom: 0;
-  height: 222px;
+  height: 214px;
   width: auto;
   object-fit: contain;
   object-position: bottom;
-  /* A dark suit on a dark navy strip is nearly the same colour, so the figure
-     dissolves into the background. drop-shadow follows the PNG's alpha
-     silhouette (not its bounding box), giving a rim light that separates him
-     whatever he is wearing. A light shirt would still be the better fix. */
-  filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.55))
-          drop-shadow(0 3px 7px rgba(0, 0, 0, 0.65));
+  z-index: 1;
+  /* A dark suit on a dark ground is nearly the same colour, so the figure
+     dissolves. drop-shadow follows the PNG's alpha silhouette, not its bounding
+     box, giving a rim light that separates him whatever he is wearing. */
+  filter: drop-shadow(0 0 3px rgba(255, 246, 232, 0.6))
+          drop-shadow(0 4px 9px rgba(0, 0, 0, 0.7));
 }
-.socials {
+/* Indent the text block past the cut-out, and keep it balanced when there
+   is no cut-out at all. */
+.reporter__body {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-width: 0;
+  padding: 0 26px 0 0;
+  margin-left: 228px;
   display: flex;
-  gap: 9px;
-  margin-bottom: 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
 }
-.socials svg { display: block; }
-
-.reporter__line {
-  color: var(--white);
-  font-weight: 700;
-  font-size: 33px;
-  line-height: 1.1;
-  text-align: center;
+.reporter--nophoto .reporter__body { margin-left: 34px; }
+.reporter__name {
+  font-family: var(--font-display);
+  font-variation-settings: 'wght' 800, 'wdth' 92;
+  font-size: 50px;
+  line-height: 1;
+  color: var(--cream);
   white-space: nowrap;
 }
-.reporter__phone { letter-spacing: 0.01em; }
+.reporter__role {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 27px;
+  line-height: 1;
+  color: var(--gold-bright);
+  white-space: nowrap;
+}
+.reporter__phone {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--gold);
+  color: var(--crimson-deep);
+  font-family: var(--font-display);
+  font-variation-settings: 'wght' 800, 'wdth' 95;
+  font-size: 34px;
+  line-height: 1;
+  padding: 9px 20px 11px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.reporter__phone svg { display: block; }
 
-/* Yellow starburst badge, bottom right. */
-.starburst {
-  position: absolute;
-  right: 14px;
-  bottom: 12px;
-  width: 152px;
-  height: 112px;
+.reporter__badge {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  margin-right: 24px;
+  padding: 11px 20px 13px;
+  border: 3px solid var(--gold);
+  border-radius: 6px;
+  text-align: center;
+  background: rgba(0, 0, 0, 0.22);
+}
+.reporter__badge-brand {
+  font-family: var(--font-display);
+  font-variation-settings: 'wght' 800, 'wdth' 85;
+  font-size: 30px;
+  line-height: 1.05;
+  color: var(--gold-bright);
+  display: block;
+  max-width: 230px;
+}
+.reporter__badge-sub {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 17px;
+  letter-spacing: 0.14em;
+  color: rgba(255, 246, 232, 0.8);
+  display: block;
+  margin-top: 3px;
+}
+
+/* ── Channel invite bar — the growth loop (CLAUDE.md §3) ─────────────────────
+   WhatsApp is the only channel that exists today, so it is the only mark shown.
+   The row of five social icons went: four of them pointed at nothing. */
+
+.channel {
+  height: var(--h-channel);
+  flex: none;
+  background: linear-gradient(180deg, var(--gold-bright), var(--gold));
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--yellow);
-  clip-path: polygon(
-    50% 0%, 61% 12%, 76% 6%, 80% 22%, 96% 22%, 92% 38%, 100% 50%,
-    92% 62%, 96% 78%, 80% 78%, 76% 94%, 61% 88%, 50% 100%, 39% 88%,
-    24% 94%, 20% 78%, 4% 78%, 8% 62%, 0% 50%, 8% 38%, 4% 22%, 20% 22%,
-    24% 6%, 39% 12%
-  );
-}
-.starburst span {
-  color: #8a0000;
-  font-weight: 900;
-  font-size: 22px;
-  line-height: 1.1;
-  text-align: center;
-  /* min-width:0 lets a two-word brand wrap inside the star instead of
-     overflowing it — flex items default to min-width:auto and refuse to
-     shrink below their content. */
-  width: 100%;
-  min-width: 0;
-  padding: 0 14px;
-  overflow-wrap: break-word;
-}
-
-/* Channel invite line — the growth loop (CLAUDE.md §3). */
-.channel {
-  flex: none;
-  background: #061024;
-  color: var(--amber);
-  font-weight: 700;
-  font-size: 20px;
-  text-align: center;
-  padding: 5px 0 6px;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-  white-space: nowrap;
+  gap: 14px;
+  padding: 0 18px;
   overflow: hidden;
 }
-
-/* ── Advertiser footer: paid inventory, composed from an advertisers row ── */
-
-.ad {
-  height: var(--h-ad);
-  flex: none;
-  background: #ffffff;
-  border-top: 6px solid var(--red);
-  padding: 12px 16px;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.ad__inner {
-  flex: 1;
-  border: 3px solid #1b2a5c;
-  border-radius: 4px;
-  padding: 10px 14px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-.ad__top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  font-size: 22px;
-  font-weight: 700;
-  color: #1b2a5c;
-}
-.ad__kicker { color: #333; font-weight: 700; }
-.ad__code { color: #1b2a5c; font-weight: 700; }
-.ad__ganesh { color: var(--red); font-weight: 700; font-size: 19px; }
-
-.ad__name {
-  font-family: 'Anton', 'Noto Sans Devanagari', sans-serif;
-  font-size: 78px;
-  line-height: 0.98;
-  text-align: center;
-  color: #1b2a5c;
-  letter-spacing: 0.01em;
+.channel svg { display: block; flex: none; }
+.channel__text {
+  font-family: var(--font-display);
+  font-variation-settings: 'wght' 700, 'wdth' 92;
+  font-size: 29px;
+  line-height: 1;
+  color: #1a1206;
   white-space: nowrap;
 }
-.ad__name em { font-style: normal; color: var(--red-deep); }
+.channel__link { font-variation-settings: 'wght' 800, 'wdth' 92; }
 
-.ad__tagline {
-  text-align: center;
-  font-weight: 700;
-  font-size: 26px;
-  color: #123;
-  border-bottom: 3px solid #1b2a5c;
-  padding-bottom: 6px;
-}
-
-.ad__mid {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.ad__offer {
-  color: var(--red-deep);
-  font-weight: 900;
-  font-size: 30px;
-  line-height: 1.15;
-  text-align: center;
-  flex: 1;
-  white-space: pre-line;
-}
-.ad__services {
-  display: grid;
-  grid-template-columns: repeat(4, auto);
-  gap: 5px;
-}
-.ad__services span {
-  font-family: 'Anton', 'Noto Sans Devanagari', sans-serif;
-  font-size: 21px;
-  color: #fff;
-  padding: 5px 9px;
-  border-radius: 3px;
-  text-align: center;
-  white-space: nowrap;
-}
-/* Deterministic chip colours by position. */
-.ad__services span:nth-child(8n+1) { background: #c62828; }
-.ad__services span:nth-child(8n+2) { background: #2e7d32; }
-.ad__services span:nth-child(8n+3) { background: #1565c0; }
-.ad__services span:nth-child(8n+4) { background: #6a1b9a; }
-.ad__services span:nth-child(8n+5) { background: #ad1457; }
-.ad__services span:nth-child(8n+6) { background: #ef6c00; }
-.ad__services span:nth-child(8n+7) { background: #00838f; }
-.ad__services span:nth-child(8n+8) { background: #4527a0; }
-
-.ad__bottom {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  border-top: 3px solid #1b2a5c;
-  padding-top: 6px;
-  font-weight: 700;
-  font-size: 23px;
-  color: #1b2a5c;
-}
-.ad__phone { color: var(--red); font-weight: 900; font-size: 32px; }
-.ad__addr { font-size: 21px; }
+{% include "static/css/_ad.css" %}

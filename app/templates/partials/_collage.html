@@ -1,10 +1,17 @@
-{# Photo collage. Layout variant is chosen by photo count (1-4).
-   3-photo is the reference layout: two stacked left, one tall right. #}
+{# Photo collage. Layout variant is chosen by photo count (1-4):
+     1  one full frame
+     2  side by side
+     3  one tall left, two stacked right
+     4  2x2
+   Every photo is shown COMPLETE — object-fit: contain, never cover. The same
+   photo is painted behind it, blurred and darkened, so the letterbox reads as
+   a deliberate backdrop instead of a black bar. #}
 {% if p.photo_count %}
 <div class="collage collage--{{ p.photo_count }}">
   {% for photo in p.item.photos %}
   <div class="cell">
-    <img src="{{ photo.src }}" style="object-position: {{ photo.focus }};" alt="">
+    <div class="cell__bg" style="background-image: url('{{ photo.src }}');"></div>
+    <img src="{{ photo.src }}" alt="">
   </div>
   {% endfor %}
   {% if p.item.location_tag %}

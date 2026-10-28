@@ -1,0 +1,48 @@
+<script>
+/* Text auto-fit. Binary-searches font size down until the text fits its box,
+   clamped at a floor. Returns per-region fit status: a `false` means the text
+   still overflows at the floor, and the caller must send the prose back to the
+   LLM to tighten it (CLAUDE.md §6). Never let the layout break.
+
+   A template may override the limits per element with data-fit-min and
+   data-fit-max — a design with a different type scale needs different bounds. */
+window.__fit = function () {
+  // A template may choose its photo layout from the loaded images first; that
+  // changes how much room the text regions get, so it must run before fitting.
+  if (window.__layout) window.__layout();
+
+  function available(box) {
+    var cs = getComputedStyle(box);
+    return box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  }
+
+  function fitOne(selector, floor, ceiling) {
+    var el = document.querySelector(selector);
+    if (!el) return { ok: true, px: 0 };   // template has no such region
+    floor = parseFloat(el.dataset.fitMin || floor);
+    ceiling = parseFloat(el.dataset.fitMax || ceiling);
+    var box = el.parentElement;
+    var lo = floor, hi = ceiling, best = floor;
+
+    for (var i = 0; i < 24 && hi - lo > 0.4; i++) {
+      var mid = (lo + hi) / 2;
+      el.style.fontSize = mid + 'px';
+      if (el.scrollHeight <= available(box)) { best = mid; lo = mid; }
+      else { hi = mid; }
+    }
+    el.style.fontSize = best + 'px';
+    return { ok: el.scrollHeight <= available(box), px: best };
+  }
+
+  // Headline first — its box can grow, which changes how much room the body gets.
+  var headline = fitOne('.js-fit-headline', 34, 72);
+  var body = fitOne('.js-fit-body', 22, 54);
+  // Price tables scale as one unit; everything inside them is sized in em.
+  var table = fitOne('.js-fit-table', 14, 34);
+
+  return {
+    headline: headline.ok, headline_px: headline.px,
+    body: body.ok && table.ok, body_px: body.px || table.px
+  };
+};
+</script>

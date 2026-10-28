@@ -1,0 +1,218 @@
+{# Direction A — CINEMATIC. After Al Jazeera's story cards.
+   The photo zone is lit by a blurred copy of the lead photo, so every pamphlet
+   takes its colour from its own story. Headline sits on two-tone bars — the
+   signature — and everything else steps back. #}
+{% import "themes/_shared.html" as ui %}
+{% set head, tail = p.headline_parts %}
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<style>
+{% include "static/css/_fonts.css" %}
+{{ ui.grid_css() }}
+{% include "static/css/_ad.css" %}
+
+:root {
+  --ink: #09090c;
+  --saffron: #ffb000;
+  --red: #e0262d;
+  --cream: #fbf6ec;
+  --muted: rgba(251, 246, 236, 0.62);
+  --display: 'Anek Devanagari', 'Mukta', sans-serif;
+  --body: 'Mukta', 'Noto Sans Devanagari', sans-serif;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 1080px; height: 1920px; background: var(--ink); }
+
+#pamphlet {
+  width: 1080px; height: 1920px;
+  display: flex; flex-direction: column;
+  background: var(--ink);
+  overflow: hidden;
+  font-family: var(--body);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Stage: masthead, photos and headline over the lead photo's own glow ── */
+.stage {
+  min-height: 0;
+  position: relative;
+  display: flex; flex-direction: column;
+  padding: 0 44px 30px;
+  overflow: hidden;
+}
+.stage__glow {
+  position: absolute; inset: -80px;
+  background-size: cover; background-position: center;
+  filter: blur(46px) saturate(1.35) brightness(0.5);
+}
+.stage__shade {
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(180deg, rgba(9,9,12,.72) 0%, rgba(9,9,12,0) 14%),
+    linear-gradient(0deg, var(--ink) 0%, rgba(9,9,12,.85) 22%, rgba(9,9,12,0) 46%);
+}
+.stage > *:not(.stage__glow):not(.stage__shade) { position: relative; }
+
+.mast {
+  flex: none;
+  height: 132px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.mast__brand {
+  font-family: 'Rozha One', serif;
+  font-size: 60px; line-height: 1;
+  color: var(--cream);
+}
+.mast__brand::after {
+  content: ''; display: block;
+  width: 70px; height: 6px; margin-top: 10px;
+  background: var(--saffron);
+}
+.mast__date {
+  text-align: right;
+  font-weight: 600; font-size: 25px; line-height: 1.35;
+  color: var(--muted);
+}
+.mast__date b { display: block; color: var(--cream); font-weight: 700; font-size: 27px; }
+
+.photos { flex: 1 1 auto; gap: 12px; }
+.photos__cell img { filter: drop-shadow(0 10px 26px rgba(0,0,0,.55)); }
+
+/* Headline region: fixed height so auto-fit has a box to fit into; content
+   sits at its bottom edge, right above the reading zone. */
+.hlbox {
+  flex: 0 0 300px;
+  margin-top: 26px;
+  display: flex; flex-direction: column; justify-content: flex-end;
+}
+.kicker {
+  display: table;  /* shrink-wraps inside a block parent */
+  margin-bottom: 18px;
+  font-family: var(--display);
+  font-variation-settings: 'wght' 700, 'wdth' 92;
+  font-size: 27px; line-height: 1;
+  color: #fff; background: var(--red);
+  padding: 9px 16px 11px;
+}
+.kicker span { opacity: .75; padding: 0 8px; }
+.hl {
+  font-family: var(--display);
+  font-variation-settings: 'wght' 800, 'wdth' 85;
+  font-size: 66px;
+  line-height: 1.5;
+  color: #121008;
+}
+/* Every wrapped line gets its own bar: box-decoration-break clones the
+   background and padding onto each line fragment. */
+.hl span {
+  padding: 0.04em 0.24em 0.1em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.hl__a { background: var(--saffron); }
+.hl__b { background: var(--cream); }
+
+/* ── Reading zone ── */
+.read {
+  flex: 1 1 0; min-height: 0;
+  padding: 34px 56px 26px 44px;
+  display: flex; align-items: flex-start;
+}
+.read__text {
+  font-size: 40px; line-height: 1.56;
+  color: var(--cream);
+  border-left: 6px solid var(--saffron);
+  padding-left: 30px;
+}
+
+/* ── Byline ── */
+.byline {
+  flex: 0 0 156px;
+  display: flex; align-items: center; gap: 24px;
+  padding: 0 44px;
+  border-top: 1px solid rgba(255,255,255,.12);
+}
+.byline__face {
+  width: 104px; height: 104px; flex: none;
+  border-radius: 50%;
+  object-fit: cover; object-position: center 18%;
+  border: 4px solid var(--saffron);
+}
+.byline__who { flex: 1; min-width: 0; }
+.byline__name {
+  font-family: var(--display);
+  font-variation-settings: 'wght' 800, 'wdth' 92;
+  font-size: 40px; line-height: 1.1; color: var(--cream);
+}
+.byline__role { font-size: 24px; font-weight: 600; color: var(--muted); }
+.byline__phone {
+  display: flex; align-items: center; gap: 10px;
+  font-family: var(--display);
+  font-variation-settings: 'wght' 800, 'wdth' 95;
+  font-size: 38px; color: var(--saffron);
+}
+
+.chan {
+  flex: 0 0 64px;
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  background: #101015;
+  border-top: 3px solid var(--saffron);
+  font-family: var(--display);
+  font-variation-settings: 'wght' 700, 'wdth' 92;
+  font-size: 27px; color: var(--cream);
+}
+.chan b { font-variation-settings: 'wght' 800, 'wdth' 92; color: var(--saffron); font-weight: normal; }
+</style>
+</head>
+<body>
+<div id="pamphlet" class="theme-{{ p.item.category.value }}">
+
+  <div class="stage" data-photo-zone style="flex: {{ ui.share(p, 3.4, 2.4, 1.7) }} 1 0;">
+    {% if p.photo_count %}
+    <div class="stage__glow" style="background-image:url('{{ p.item.photos[0].src }}')"></div>
+    {% endif %}
+    <div class="stage__shade"></div>
+
+    <div class="mast">
+      <div class="mast__brand">{{ p.reporter.brand_name }}</div>
+      <div class="mast__date"><b>{{ p.date_short.split(', ')[1] }}</b>{{ p.date_short.split(', ')[0] }}</div>
+    </div>
+
+    {{ ui.photos(p, "photos", ambient=false) }}
+
+    <div class="hlbox">
+      {# The kicker lives inside the fit element (fixed px, so it doesn't scale)
+         so that it is counted in the height being fitted. #}
+      <div class="hl js-fit-headline" data-fit-min="40" data-fit-max="72">
+        <div class="kicker">{{ p.item.location_tag or p.reporter.place }}<span>|</span>{{ p.category_label }}</div>
+        <span class="hl__a">{{ head }}</span>{% if tail %}<br><span class="hl__b">{{ tail }}</span>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="read">
+    <div class="read__text js-fit-body" data-fit-min="26" data-fit-max="46">{{ p.item.body }}</div>
+  </div>
+
+  <div class="byline">
+    {% if p.reporter.photo %}<img class="byline__face" src="{{ p.reporter.photo }}" alt="">{% endif %}
+    <div class="byline__who">
+      <div class="byline__name">{{ p.reporter.name }}</div>
+      <div class="byline__role">{{ p.reporter.designation }} · {{ p.reporter.place }}</div>
+    </div>
+    <div class="byline__phone">{{ ui.phone_icon(30) }}{{ p.reporter.phone_display }}</div>
+  </div>
+
+  {% if p.reporter.channel_link %}
+  <div class="chan">{{ ui.whatsapp(36) }} व्हाट्सएप चैनल से जुड़ें → <b>{{ p.reporter.channel_link }}</b></div>
+  {% endif %}
+
+  {% include "partials/_ad_footer.html" %}
+
+</div>
+{{ ui.layout_js() }}
+{% include "partials/_autofit.html" %}
+</body>
+</html>

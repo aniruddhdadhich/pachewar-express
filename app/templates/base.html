@@ -12,22 +12,20 @@
 <div id="pamphlet" class="theme-{{ p.item.category.value }}">
 
   {% block header %}
-  <div class="strip">
-    <div class="strip__tagline">{{ p.reporter.tagline }}</div>
-    <div class="strip__brand">{{ p.reporter.brand_name }}</div>
-  </div>
-
-  <div class="datebar">
-    <div class="datebar__date">{{ p.date_line }}</div>
-    <div class="datebar__news">{{ p.reporter.brand_suffix }}</div>
-  </div>
-  {% endblock %}
-
-  {% block banner %}
-  <div class="headlines">
-    <div class="headlines__word {% block banner_class %}{% endblock %}">
-      {%- block banner_word %}HEADLINES{% endblock -%}
+  <div class="mast">
+    <div class="mast__left">
+      <div class="mast__brand">{{ p.reporter.brand_name }}</div>
+      <div class="mast__rule"><span class="mast__tagline">{{ p.reporter.tagline }}</span></div>
     </div>
+    <div class="mast__seal">
+      <div class="mast__seal-place">{{ p.reporter.place }}</div>
+      <div class="mast__seal-sub">{{ p.reporter.brand_suffix }}</div>
+    </div>
+  </div>
+
+  <div class="dateline">
+    <div class="dateline__date">{{ p.date_line }}</div>
+    <div class="dateline__cat">{% block category_label %}{{ p.category_label }}{% endblock %}</div>
   </div>
   {% endblock %}
 
@@ -44,63 +42,40 @@
   {% endblock %}
 
   {% block reporter %}
-  <div class="reporter">
+  <div class="reporter{% if not p.reporter.photo %} reporter--nophoto{% endif %}">
+    {% if p.reporter.photo %}
     <img class="reporter__photo" src="{{ p.reporter.photo }}" alt="">
-    {% include "partials/_socials.html" %}
-    <div class="reporter__line">
-      {{ p.reporter.name }} ({{ p.reporter.designation }}) {{ p.reporter.place }}
-      <span class="reporter__phone">{{ p.reporter.phone }}</span>
+    {% endif %}
+    <div class="reporter__body">
+      <div class="reporter__name">{{ p.reporter.name }}</div>
+      <div class="reporter__role">{{ p.reporter.designation }} · {{ p.reporter.place }}</div>
+      <div class="reporter__phone">
+        {# Handset glyph, inline so nothing is fetched at render time. #}
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.2.4 2.4.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.4 0 .8-.2 1l-2.3 2.2z"/></svg>
+        {{ p.reporter.phone_display }}
+      </div>
     </div>
-    <div class="starburst"><span>{{ p.reporter.badge_text }}</span></div>
+    <div class="reporter__badge">
+      <span class="reporter__badge-brand">{{ p.reporter.badge_text }}</span>
+      <span class="reporter__badge-sub">{{ p.reporter.brand_suffix }}</span>
+    </div>
   </div>
   {% endblock %}
 
   {% if p.reporter.channel_link %}
-  <div class="channel">व्हाट्सएप चैनल से जुड़ें → {{ p.reporter.channel_link }}</div>
+  {# The growth loop: every forward is a recruitment ad (CLAUDE.md §3).
+     WhatsApp is the only channel that exists, so it is the only mark here. #}
+  <div class="channel">
+    <svg width="38" height="38" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#128C4A"/><path fill="#fff" d="M16 7c-5 0-9 4-9 9 0 1.6.4 3.1 1.2 4.4L7 25l4.8-1.2c1.3.7 2.7 1.1 4.2 1.1 5 0 9-4 9-9s-4-8.9-9-8.9zm5.2 12.7c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-1.7-.1-.4-.1-.9-.3-1.5-.6-2.7-1.2-4.4-3.9-4.5-4.1-.1-.2-1.1-1.4-1.1-2.6 0-1.2.6-1.8.9-2.1.2-.2.5-.3.7-.3h.5c.2 0 .4-.1.6.5l.8 2c.1.2.1.3 0 .5l-.4.5-.3.3c-.1.1-.2.3 0 .5.1.2.7 1.1 1.4 1.8.9.8 1.7 1.1 1.9 1.2.2.1.4.1.5-.1l.8-.9c.2-.2.3-.2.5-.1l2 1c.2.1.4.2.4.3.1.2.1.7-.1 1.3z"/></svg>
+    <span class="channel__text">व्हाट्सएप चैनल से जुड़ें →
+      <span class="channel__link">{{ p.reporter.channel_link }}</span></span>
+  </div>
   {% endif %}
 
   {% block ad %}{% include "partials/_ad_footer.html" %}{% endblock %}
 
 </div>
 
-<script>
-/* Text auto-fit. Binary-searches font size down until the text fits its box,
-   clamped at a floor. Returns per-region fit status: a `false` means the text
-   still overflows at the floor, and the caller must send the prose back to the
-   LLM to tighten it (CLAUDE.md §6). Never let the layout break. */
-window.__fit = function () {
-  function available(box) {
-    var cs = getComputedStyle(box);
-    return box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-  }
-
-  function fitOne(selector, floor, ceiling) {
-    var el = document.querySelector(selector);
-    if (!el) return { ok: true, px: 0 };   // template has no such region
-    var box = el.parentElement;
-    var lo = floor, hi = ceiling, best = floor;
-
-    for (var i = 0; i < 24 && hi - lo > 0.4; i++) {
-      var mid = (lo + hi) / 2;
-      el.style.fontSize = mid + 'px';
-      if (el.scrollHeight <= available(box)) { best = mid; lo = mid; }
-      else { hi = mid; }
-    }
-    el.style.fontSize = best + 'px';
-    return { ok: el.scrollHeight <= available(box), px: best };
-  }
-
-  // Headline first — its box can grow, which changes how much room the body gets.
-  var headline = fitOne('.js-fit-headline', 30, 62);
-  var body = fitOne('.js-fit-body', 20, 52);
-  // Price tables scale as one unit; everything inside them is sized in em.
-  var table = fitOne('.js-fit-table', 14, 34);
-
-  return {
-    headline: headline.ok, headline_px: headline.px,
-    body: body.ok && table.ok, body_px: body.px || table.px
-  };
-};
-</script>
+{% include "partials/_autofit.html" %}
 </body>
 </html>

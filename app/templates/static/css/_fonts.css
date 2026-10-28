@@ -1,0 +1,49 @@
+/* Every face the pamphlet templates may use. Self-hosted, never a CDN.
+   Included by pamphlet.css and by the design concepts, so a face is declared
+   once. Coverage of each was probed against Devanagari before adding it. */
+
+@font-face {
+  font-family: 'Rozha One';
+  src: url('{{ static }}/fonts/RozhaOne-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Anek Devanagari';
+  src: url('{{ static }}/fonts/AnekDevanagari-Variable.ttf') format('truetype-variations');
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: block;
+}
+{% for weight, file in [(400, 'Regular'), (500, 'Medium'), (600, 'SemiBold'), (700, 'Bold'), (800, 'ExtraBold')] %}
+@font-face {
+  font-family: 'Mukta';
+  src: url('{{ static }}/fonts/Mukta-{{ file }}.ttf') format('truetype');
+  font-weight: {{ weight }};
+  font-display: block;
+}
+{% endfor %}
+{% for weight, file in [(400, 'Regular'), (700, 'Bold')] %}
+@font-face {
+  font-family: 'Noto Sans Devanagari';
+  src: url('{{ static }}/fonts/NotoSansDevanagari-{{ file }}.ttf') format('truetype');
+  font-weight: {{ weight }};
+  font-display: block;
+}
+{% endfor %}
+
+/* Serifs — for the newsprint direction. Noto Serif Devanagari has a width axis
+   down to 62.5, which gives the condensed black headline a Hindi broadsheet uses. */
+@font-face {
+  font-family: 'Noto Serif Devanagari';
+  src: url('{{ static }}/fonts/NotoSerifDevanagari-Variable.ttf') format('truetype-variations');
+  font-weight: 100 900;
+  font-stretch: 62.5% 100%;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Eczar';
+  src: url('{{ static }}/fonts/Eczar-Variable.ttf') format('truetype-variations');
+  font-weight: 400 800;
+  font-display: block;
+}

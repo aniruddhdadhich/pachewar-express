@@ -17,7 +17,8 @@ from app.publish.instagram import FakeInstagramPublisher
 from app.publish.publisher import PublishService
 from app.publish.storage import FakePublicStorage
 from app.render.browser import pool
-from app.render.samples import REF, SAMPLE_ADVERTISER, SAMPLE_REPORTER
+from app.render.fixtures import photo_paths
+from app.render.samples import SAMPLE_ADVERTISER, SAMPLE_REPORTER
 from app.store.media import normalise_photo
 from app.whatsapp.client import FakeWhatsAppClient, verify_signature
 from app.whatsapp.types import MessageKind, parse_webhook
@@ -34,7 +35,7 @@ async def browser():
 
 @pytest.fixture
 def client() -> FakeWhatsAppClient:
-    media = {f"photo_{i}": (REF / f"photo_{i}.jpg").read_bytes() for i in (1, 2, 3)}
+    media = {f"photo_{i}": p.read_bytes() for i, p in enumerate(photo_paths(3), start=1)}
     media["voice"] = b"\x00" * 256
     return FakeWhatsAppClient(media=media)
 

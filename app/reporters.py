@@ -16,27 +16,21 @@ log = logging.getLogger(__name__)
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORTER_DIR = ROOT / "asset" / "reporter"
-FALLBACK_PHOTO = ROOT / "asset" / "reference" / "photos" / "reporter.jpg"
-
 # PNG first: a cut-out with real transparency is what this slot wants, and it
 # beats any rectangular crop sitting on the navy strip.
 PHOTO_EXTENSIONS = (".png", ".webp", ".jpg", ".jpeg")
 
 
-def _photo(stem: str = "rakesh-vyas") -> str:
+def _photo(stem: str = "rakesh-vyas") -> str | None:
     """Find the reporter cut-out by stem, whatever extension it was saved with.
-    Falls back loudly rather than rendering a broken image box."""
+    Returns None rather than a broken image box — the strip renders without it."""
     for extension in PHOTO_EXTENSIONS:
         candidate = REPORTER_DIR / f"{stem}{extension}"
         if candidate.exists():
             return str(candidate)
 
-    log.warning(
-        "no reporter photo at %s/%s.{png,webp,jpg} — using the sample crop",
-        REPORTER_DIR,
-        stem,
-    )
-    return str(FALLBACK_PHOTO)
+    log.warning("no reporter photo at %s/%s.{png,webp,jpg}", REPORTER_DIR, stem)
+    return None
 
 
 # Confirmed by the client, 2026-08-12.
@@ -48,9 +42,10 @@ PACHEWAR_EXPRESS = Reporter(
     place="पचेवर",
     badge_text="पचेवर एक्सप्रेस",
     photo=_photo(),
-    # ── still placeholders, awaiting the client ──────────────────────────────
-    tagline="पचेवर और आसपास की हर खबर, सबसे पहले",
-    phone="90000 00000",
+    # Confirmed by the client, 2026-10-29.
+    phone="9982111841",
+    tagline="पचेवर क्षेत्र की हर खबर, सबसे पहले",
+    # ── still a placeholder, awaiting the client ─────────────────────────────
     channel_link="whatsapp.com/channel/example",
 )
 

@@ -1,0 +1,105 @@
+/* Advertiser footer, shared by every theme. Colours fall back to a fixed red
+   so the block looks the same whatever palette the theme around it uses. */
+
+/* ── Advertiser footer: paid inventory, composed from an advertisers row.
+   Absent on most days — there is no placeholder ad. ── */
+
+.ad {
+  height: var(--h-ad);
+  flex: none;
+  background: #ffffff;
+  border-top: 6px solid var(--ad-accent, #b3121b);
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ad__inner {
+  flex: 1;
+  border: 3px solid #1b2a5c;
+  border-radius: 4px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.ad__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  font-size: 22px;
+  font-weight: 700;
+  color: #1b2a5c;
+}
+.ad__kicker { color: #333; font-weight: 600; }
+.ad__code { color: #1b2a5c; font-weight: 700; }
+.ad__ganesh { color: var(--ad-accent, #b3121b); font-weight: 700; font-size: 19px; }
+
+.ad__name {
+  font-family: var(--font-display);
+  font-variation-settings: 'wght' 800, 'wdth' 88;
+  font-size: 74px;
+  line-height: 1;
+  text-align: center;
+  color: #1b2a5c;
+  white-space: nowrap;
+}
+.ad__name em { font-style: normal; color: var(--ad-accent, #b3121b); }
+
+.ad__tagline {
+  text-align: center;
+  font-weight: 600;
+  font-size: 26px;
+  color: #123;
+  border-bottom: 3px solid #1b2a5c;
+  padding-bottom: 6px;
+}
+
+.ad__mid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ad__offer {
+  color: var(--ad-accent-deep, #76060f);
+  font-weight: 800;
+  font-size: 30px;
+  line-height: 1.15;
+  text-align: center;
+  flex: 1;
+  white-space: pre-line;
+}
+.ad__services { display: grid; grid-template-columns: repeat(4, auto); gap: 5px; }
+.ad__services span {
+  font-family: var(--font-display);
+  font-variation-settings: 'wght' 700, 'wdth' 88;
+  font-size: 21px;
+  color: #fff;
+  padding: 5px 9px;
+  border-radius: 3px;
+  text-align: center;
+  white-space: nowrap;
+}
+/* Deterministic chip colours by position. */
+.ad__services span:nth-child(8n+1) { background: #c62828; }
+.ad__services span:nth-child(8n+2) { background: #2e7d32; }
+.ad__services span:nth-child(8n+3) { background: #1565c0; }
+.ad__services span:nth-child(8n+4) { background: #6a1b9a; }
+.ad__services span:nth-child(8n+5) { background: #ad1457; }
+.ad__services span:nth-child(8n+6) { background: #ef6c00; }
+.ad__services span:nth-child(8n+7) { background: #00838f; }
+.ad__services span:nth-child(8n+8) { background: #4527a0; }
+
+.ad__bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 3px solid #1b2a5c;
+  padding-top: 6px;
+  font-weight: 700;
+  font-size: 23px;
+  color: #1b2a5c;
+}
+.ad__phone { color: var(--ad-accent, #b3121b); font-weight: 800; font-size: 32px; }
+.ad__addr { font-size: 21px; }
