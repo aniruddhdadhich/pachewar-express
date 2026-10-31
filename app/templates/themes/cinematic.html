@@ -205,9 +205,6 @@ html, body { width: 1080px; height: 1920px; background: var(--ink); }
     <div class="byline__phone">{{ ui.phone_icon(30) }}{{ p.reporter.phone_display }}</div>
   </div>
 
-  {% if p.reporter.channel_link %}
-  <div class="chan">{{ ui.whatsapp(36) }} व्हाट्सएप चैनल से जुड़ें → <b>{{ p.reporter.channel_link }}</b></div>
-  {% endif %}
 
   {% include "partials/_ad_footer.html" %}
 

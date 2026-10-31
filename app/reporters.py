@@ -45,8 +45,10 @@ PACHEWAR_EXPRESS = Reporter(
     # Confirmed by the client, 2026-10-29.
     phone="9982111841",
     tagline="पचेवर क्षेत्र की हर खबर, सबसे पहले",
-    # ── still a placeholder, awaiting the client ─────────────────────────────
-    channel_link="whatsapp.com/channel/example",
+    # ▼▼ PASTE THE WHATSAPP GROUP INVITE LINK HERE, e.g.
+    #    group_link="https://chat.whatsapp.com/AbCdEf123456",
+    # Until it is set, captions carry the headline alone — no fake link goes out.
+    group_link="https://chat.whatsapp.com/B7vOgUkT6pe6vFA3T6hWgB?s=sh&p=a&mlu=4&ilr=4&iam=2",
 )
 
 DEFAULT_REPORTER = PACHEWAR_EXPRESS

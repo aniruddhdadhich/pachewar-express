@@ -77,7 +77,9 @@ class Reporter(BaseModel):
     # a broken image box.
     photo: str | None = None
     badge_text: str = "अपडेट"  # gold brand badge, right of the reporter strip
-    channel_link: str | None = None
+    # WhatsApp group invite link. Goes in the message caption, not on the
+    # image — the client dropped the Channel for a group (2026-10-31).
+    group_link: str | None = None
 
     @field_validator("photo")
     @classmethod
@@ -202,6 +204,9 @@ class NewsItem(BaseModel):
         return self
 
 
+JOIN_LINE = "रोज़ की खबरें पाने के लिए जुड़ें →"
+
+
 class Pamphlet(BaseModel):
     reporter: Reporter
     item: NewsItem
@@ -218,6 +223,16 @@ class Pamphlet(BaseModel):
     @property
     def category_label(self) -> str:
         return CATEGORY_LABELS.get(self.item.category, CATEGORY_LABELS[Category.GENERAL])
+
+    @property
+    def whatsapp_caption(self) -> str:
+        """Caption sent with the pamphlet. WhatsApp keeps a caption when an image
+        is forwarded, so this travels into every group he forwards it to —
+        which makes the join line the growth loop."""
+        caption = self.item.headline
+        if self.reporter.group_link:
+            caption += f"\n\n{JOIN_LINE} {self.reporter.group_link}"
+        return caption
 
     @property
     def date_short(self) -> str:

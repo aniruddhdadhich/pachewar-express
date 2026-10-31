@@ -127,11 +127,21 @@ async def test_publishers_receive_the_public_url_not_bytes():
 # ── captions ─────────────────────────────────────────────────────────────────
 
 
-def test_caption_carries_headline_location_and_channel_link():
+def test_caption_carries_headline_location_and_group_link():
     caption = build_caption(sample_pamphlet())
     assert "ग्राम पंचायत में वृक्षारोपण कार्यक्रम" in caption
     assert "पचेवर" in caption
-    assert "whatsapp.com/channel/example" in caption
+    assert "chat.whatsapp.com/example" in caption
+
+
+def test_whatsapp_caption_is_headline_then_join_line():
+    p = sample_pamphlet()
+    assert p.whatsapp_caption == (
+        "ग्राम पंचायत में वृक्षारोपण कार्यक्रम\n\n"
+        "रोज़ की खबरें पाने के लिए जुड़ें → https://chat.whatsapp.com/example"
+    )
+    p.reporter = p.reporter.model_copy(update={"group_link": None})
+    assert p.whatsapp_caption == "ग्राम पंचायत में वृक्षारोपण कार्यक्रम"
 
 
 def test_caption_is_truncated_to_instagram_limit():

@@ -67,7 +67,7 @@ DEFAULT_SLOTS = [
 def describe_reach() -> str:
     """Only the channels that actually publish today. An advertiser told they're
     getting Instagram must actually get Instagram."""
-    names = ["व्हाट्सएप चैनल और ग्रुप"]
+    names = ["व्हाट्सएप ग्रुप"]
     if settings.enable_facebook:
         names.append("फेसबुक")
     if settings.enable_instagram:

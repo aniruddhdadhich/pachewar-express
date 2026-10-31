@@ -40,7 +40,7 @@ SAMPLE_REPORTER = Reporter(
     phone="90000 00000",
     photo=None,
     badge_text="नगर अपडेट",
-    channel_link="whatsapp.com/channel/example",
+    group_link="https://chat.whatsapp.com/example",
 )
 
 # Only ever used by the ad-system tests and the rate card. A pamphlet does NOT

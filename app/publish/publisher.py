@@ -39,8 +39,8 @@ def build_caption(p: Pamphlet) -> str:
         parts += [p.item.body, ""]
     if p.item.location_tag:
         parts.append(f"📍 {p.item.location_tag}")
-    if p.reporter.channel_link:
-        parts.append(f"📱 व्हाट्सएप चैनल: {p.reporter.channel_link}")
+    if p.reporter.group_link:
+        parts.append(f"📱 व्हाट्सएप ग्रुप: {p.reporter.group_link}")
     parts.append(f"— {p.reporter.name}, {p.reporter.place}")
 
     caption = "\n".join(parts).strip()

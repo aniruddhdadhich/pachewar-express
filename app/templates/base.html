@@ -62,15 +62,6 @@
   </div>
   {% endblock %}
 
-  {% if p.reporter.channel_link %}
-  {# The growth loop: every forward is a recruitment ad (CLAUDE.md §3).
-     WhatsApp is the only channel that exists, so it is the only mark here. #}
-  <div class="channel">
-    <svg width="38" height="38" viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#128C4A"/><path fill="#fff" d="M16 7c-5 0-9 4-9 9 0 1.6.4 3.1 1.2 4.4L7 25l4.8-1.2c1.3.7 2.7 1.1 4.2 1.1 5 0 9-4 9-9s-4-8.9-9-8.9zm5.2 12.7c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-1.7-.1-.4-.1-.9-.3-1.5-.6-2.7-1.2-4.4-3.9-4.5-4.1-.1-.2-1.1-1.4-1.1-2.6 0-1.2.6-1.8.9-2.1.2-.2.5-.3.7-.3h.5c.2 0 .4-.1.6.5l.8 2c.1.2.1.3 0 .5l-.4.5-.3.3c-.1.1-.2.3 0 .5.1.2.7 1.1 1.4 1.8.9.8 1.7 1.1 1.9 1.2.2.1.4.1.5-.1l.8-.9c.2-.2.3-.2.5-.1l2 1c.2.1.4.2.4.3.1.2.1.7-.1 1.3z"/></svg>
-    <span class="channel__text">व्हाट्सएप चैनल से जुड़ें →
-      <span class="channel__link">{{ p.reporter.channel_link }}</span></span>
-  </div>
-  {% endif %}
 
   {% block ad %}{% include "partials/_ad_footer.html" %}{% endblock %}
 

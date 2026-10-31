@@ -82,7 +82,7 @@ def _publish_summary(report: PublishReport) -> str:
     label = {
         Platform.INSTAGRAM: "इंस्टाग्राम",
         Platform.FACEBOOK: "फेसबुक",
-        Platform.CHANNEL: "व्हाट्सएप चैनल",
+        Platform.CHANNEL: "व्हाट्सएप ग्रुप",
         Platform.WEB: "वेबसाइट",
     }
     icon = {
@@ -251,7 +251,7 @@ class Bot:
         draft.render_path = media.save_render(png, sender)
         draft.state = DraftState.AWAITING_APPROVAL
 
-        await self.wa.send_image(sender, png, caption=news.headline)
+        await self.wa.send_image(sender, png, caption=self._pamphlet(news, draft).whatsapp_caption)
         await self.wa.send_buttons(sender, "आगे क्या करें?", APPROVAL_BUTTONS)
 
     async def _render_with_retry(self, news: CleanedNews, draft: Draft) -> tuple[bytes, CleanedNews]:
@@ -324,11 +324,12 @@ class Bot:
             draft.png, self._pamphlet(draft.news, draft), news_key=sender
         )
 
-        # Channels have no publishing API, so he forwards the image himself.
+        # He forwards the image to his groups himself — there is no API for it.
+        # The caption travels with a forward, so it must be the reader-facing
+        # one; the instruction to him goes in its own message.
         await self.wa.send_image(
-            sender,
-            draft.png,
-            caption="✅ तैयार है। इसे अपने व्हाट्सएप चैनल और ग्रुप में फॉरवर्ड करें।",
+            sender, draft.png, caption=self._pamphlet(draft.news, draft).whatsapp_caption
         )
+        await self.wa.send_text(sender, "✅ तैयार है। ऊपर वाली तस्वीर अपने ग्रुप में फॉरवर्ड करें।")
         await self.wa.send_text(sender, _publish_summary(report))
         self.sessions.clear(sender)
