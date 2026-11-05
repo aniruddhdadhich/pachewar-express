@@ -7,6 +7,8 @@ import logging
 from fastapi import APIRouter, BackgroundTasks, Header, HTTPException, Request, Response
 
 from app.config import settings
+from app.pipeline.gemini import ModelUnavailable
+from app.pipeline.orchestrator import NEWS_UNAVAILABLE
 from app.whatsapp.client import verify_signature
 from app.whatsapp.dedupe import seen_messages
 from app.whatsapp.types import parse_webhook
@@ -58,6 +60,12 @@ async def receive(
 async def _safely_handle(bot, msg) -> None:
     try:
         await bot.handle(msg)
+    except ModelUnavailable as exc:
+        log.error("no Gemini model available for %s: %s", msg.sender, exc)
+        try:
+            await bot.wa.send_text(msg.sender, NEWS_UNAVAILABLE)
+        except Exception:
+            log.exception("could not notify %s of failure", msg.sender)
     except Exception:
         log.exception("failed handling %s from %s", msg.message_id, msg.sender)
         try:

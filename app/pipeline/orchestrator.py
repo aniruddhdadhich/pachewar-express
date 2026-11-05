@@ -54,6 +54,10 @@ CONFIRM_BUTTONS = [
     Button(BTN_CANCEL, "🗑️ रद्द"),
 ]
 
+# Every Gemini model refused. Honest about what to resend: asking for the photos
+# again would be wrong, because the draft keeps them.
+NEWS_UNAVAILABLE = "⏳ अभी खबर तैयार नहीं हो पा रही। थोड़ी देर बाद खबर दोबारा भेजें। फोटो दोबारा भेजने की ज़रूरत नहीं।"
+
 # A body that still overflows at the floor font size goes back to the LLM.
 TIGHTEN_TARGET_WORDS = 55
 
@@ -234,8 +238,10 @@ class Bot:
     async def _apply_correction(self, draft: Draft, sender: str, correction: str) -> None:
         base = draft.transcript or ""
         combined = f"{base}\n\nसुधार: {correction}"
-        draft.transcript = combined
         await self._compose_and_send(draft, sender, combined, learn=True)
+        # Only once it worked: if Gemini refuses he resends the correction, and
+        # it must not end up in the transcript twice.
+        draft.transcript = combined
 
     async def _compose_and_send(
         self, draft: Draft, sender: str, transcript: str, learn: bool = False

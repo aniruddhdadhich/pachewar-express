@@ -10,14 +10,13 @@ from __future__ import annotations
 import json
 from typing import Protocol
 
-import httpx
 from pydantic import BaseModel, Field
 
 from app.config import settings
+from app.pipeline import openai_api
+from app.pipeline.gemini import first_available, generate
 from app.pipeline.glossary import Glossary, glossary as default_glossary
 from app.render.models import NEWS_CATEGORIES, Category
-
-GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
 # Gemini structured-output schema. Keeps us out of JSON-parsing-by-regex hell.
 RESPONSE_SCHEMA = {
@@ -35,6 +34,13 @@ RESPONSE_SCHEMA = {
         "names_used": {"type": "array", "items": {"type": "string"}},
     },
     "required": ["headline", "body", "category", "location_tag"],
+}
+
+# OpenAI's strict mode wants every field required and no extras.
+OPENAI_SCHEMA = {
+    **RESPONSE_SCHEMA,
+    "required": list(RESPONSE_SCHEMA["properties"]),
+    "additionalProperties": False,
 }
 
 SYSTEM_PROMPT = """तुम एक हिंदी स्थानीय समाचार संपादक हो। तुम्हें एक रिपोर्टर का बोला हुआ
@@ -67,9 +73,9 @@ class NewsCleaner(Protocol):
 
 
 class GeminiCleaner:
-    def __init__(self, api_key: str, model: str, glossary: Glossary) -> None:
+    def __init__(self, api_key: str, models: list[str], glossary: Glossary) -> None:
         self._key = api_key
-        self._model = model
+        self._models = models
         self._glossary = glossary
 
     async def clean(self, transcript: str, max_words: int = 120) -> CleanedNews:
@@ -85,20 +91,43 @@ class GeminiCleaner:
                 "temperature": 0.3,
             },
         }
-        async with httpx.AsyncClient(timeout=60) as client:
-            response = await client.post(
-                GEMINI_URL.format(model=self._model),
-                headers={"x-goog-api-key": self._key},
-                json=payload,
-            )
-            response.raise_for_status()
-            text = response.json()["candidates"][0]["content"]["parts"][0]["text"]
+        data = await generate(self._key, self._models, payload, timeout=60)
+        text = data["candidates"][0]["content"]["parts"][0]["text"]
         return CleanedNews.model_validate(json.loads(text))
 
     async def tighten(self, body: str, target_words: int) -> str:
         """Called when the rendered body overflows even at the floor font size."""
         result = await self.clean(body, max_words=target_words)
         return result.body
+
+
+class OpenAICleaner:
+    def __init__(self, api_key: str, model: str, glossary: Glossary) -> None:
+        self._key = api_key
+        self._model = model
+        self._glossary = glossary
+
+    async def clean(self, transcript: str, max_words: int = 120) -> CleanedNews:
+        prompt = SYSTEM_PROMPT.format(
+            max_words=max_words, glossary=self._glossary.as_prompt_block()
+        )
+        text = await openai_api.complete_json(
+            self._key, self._model, prompt, transcript, OPENAI_SCHEMA
+        )
+        return CleanedNews.model_validate(json.loads(text))
+
+
+class FallbackCleaner:
+    """Tries each cleaner in order; see gemini.first_available."""
+
+    def __init__(self, cleaners: list[NewsCleaner]) -> None:
+        self._cleaners = cleaners
+
+    async def clean(self, transcript: str, max_words: int = 120) -> CleanedNews:
+        return await first_available(self._cleaners, lambda c: c.clean(transcript, max_words))
+
+    async def tighten(self, body: str, target_words: int) -> str:
+        return (await self.clean(body, max_words=target_words)).body
 
 
 class FakeCleaner:
@@ -138,4 +167,9 @@ def get_cleaner(glossary: Glossary | None = None) -> NewsCleaner:
     g = glossary or default_glossary
     if settings.use_fake_llm:
         return FakeCleaner(g)
-    return GeminiCleaner(settings.gemini_api_key, settings.gemini_model, g)
+    cleaners: list[NewsCleaner] = [GeminiCleaner(settings.gemini_api_key, [settings.gemini_model], g)]
+    if settings.openai_api_key:
+        cleaners.append(OpenAICleaner(settings.openai_api_key, settings.openai_text_model, g))
+    if settings.gemini_fallbacks:
+        cleaners.append(GeminiCleaner(settings.gemini_api_key, settings.gemini_fallbacks, g))
+    return FallbackCleaner(cleaners)

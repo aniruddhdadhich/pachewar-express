@@ -150,7 +150,9 @@ plus exactly one signature element that is unmistakably local:
    newspaper dateline convention.
 6. **Leheriya ribbon**, then the **red byline bar**: cut-out, name, `पत्रकार, <brand>`, and the
    phone in a white pill as one unbroken run of digits (`9982111841` — his call, not 5+5).
-7. Channel invite bar, ink ground. Advertiser footer only when a day is sold.
+7. Advertiser footer only when a day is sold. No strip below the red bar: the client uses a
+   WhatsApp **group** now, not a Channel; its link goes in the message caption
+   (`Pamphlet.whatsapp_caption`, `group_link` in `app/reporters.py`).
 
 **Text is centred** in this theme (his call). Body auto-fit runs 26–56px: a short story grows to
 fill the height the photos don't need instead of floating.
@@ -388,6 +390,17 @@ will not tell you which leg broke.
    without being able to report the failure. Fix is a **System User token with expiry Never**.
    `GET /diagnostics` now makes one real authenticated call per service and names this exact
    cause — use it before debugging anything else.
+5c. **Gemini free tier is 20 requests/day per project, PER MODEL — hit for real on 2026-11-05.**
+   A voice story spends 2 (transcribe + cleanup), so 7-10 stories exhaust it, fewer with
+   corrections. Resets midnight Pacific (13:30 IST). Symptom looks number-specific and isn't:
+   whoever sends next gets the failure. `/diagnostics` stays green because it only lists models,
+   which costs no quota. The chain is now `gemini-2.5-flash` → OpenAI → `gemini-2.5-flash-lite`
+   (`first_available` in `app/pipeline/gemini.py`, built in `get_cleaner`/`get_transcriber`).
+   OpenAI models were picked on Hindi test notes: `gpt-4o-transcribe` (the two cheaper ones heard
+   "नई सड़क" as "नए सरपंच") and `gpt-5.4-mini` (`gpt-4o-mini` and `gpt-4.1-mini` invented
+   sentences). Flash-lite editorialises too (added "मील का पत्थर साबित होगी"), so it stays last.
+   A failing fallback, even a 401, hands on to the next model. Billing on the Google project
+   remains the real fix.
 6. **Meta app review** — IG publishing permissions need review, and it takes time. Start early.
 7. **Legal exposure** — he owns defamation risk as publisher. Soft confirm in the bot
    (`क्या यह पुष्ट है?`) before publishing anything naming an individual in a crime story.
@@ -407,9 +420,9 @@ Needed from him (three items, nothing more):
 
 Second SIM: already procured.
 
-**Cost is a non-issue and has been checked.** ~225 min of audio/month → Sarvam ≈ ₹100-200/month;
-Gemini cleanup ≈ 240K tokens/month, inside the free tier. Under ₹500/month total. Don't
-re-raise cost as a reason to avoid these services.
+**Cost is a non-issue and has been checked.** ~225 min of audio/month → Sarvam ≈ ₹100-200/month.
+Under ₹500/month total. Don't re-raise cost as a reason to avoid these services. **But the Gemini
+free tier does NOT cover this volume** — see pitfall 5c; the project needs billing enabled.
 
 **Prefer collapsing STT into Gemini for the MVP.** Gemini 2.x Flash accepts audio natively, so
 one call can transcribe *and* clean — one key instead of two. Keep the Sarvam adapter: it was
@@ -430,9 +443,8 @@ Parked on his instruction, 2026-08-11. Raising these as blockers is noise until 
   `राकेश व्यास (पत्रकार)`, place `पचेवर`. Lives in `app/reporters.py` as seed data, not
   hardcoded in templates — **the product stays general across reporters**, and
   `reporter_for(wa_id)` is the seam for a second town. **Phone confirmed 2026-10-29:
-  `9982111841`**, stored as raw digits in `app/reporters.py` and grouped 5+5 for display by
-  `Reporter.phone_display`. Still awaiting from the client: **tagline and WhatsApp Channel
-  link** — both still obvious placeholders. His photo is at `asset/reporter/rakesh-vyas.png`
+  `9982111841`**, stored as raw digits in `app/reporters.py`, shown unbroken by
+  `Reporter.phone_display`. His photo is at `asset/reporter/rakesh-vyas.png`
   (a real transparent cut-out); a missing file logs a warning and the strip renders without it.
 - ~~A Devanagari brand name broke the header (Anton is Latin-only)~~ — **resolved 2026-10-29
   by deleting Anton.** The masthead is Rozha One and the display face is Anek Devanagari, both
@@ -477,6 +489,8 @@ app/
     session.py     Draft + DraftState machine, in-memory store
     stt.py         Sarvam Saarika | FakeTranscriber (messy speech, mangled name)
     llm.py         Gemini structured output | FakeCleaner; .tighten() for overflow
+    gemini.py      Gemini call with model fallback; first_available() runs the chain
+    openai_api.py  OpenAI transcription + JSON completion; any failure hands on
     glossary.py    local proper nouns, injected into the cleanup prompt
   whatsapp/
     client.py      Cloud API (upload->send for images) | FakeWhatsAppClient; HMAC verify
@@ -510,7 +524,7 @@ scripts/render_sample.py     --all renders every layout variant to out/
 scripts/run_pipeline.py      replays a full bot conversation, no credentials needed
 scripts/try_real.py          your own photos + voice note -> pamphlet, no WhatsApp, no deploy
 scripts/themes.py            one story through every theme + a contact sheet
-tests/                       80 tests, ~50s (render / pipeline / categories / publish / ads)
+tests/                       100 tests, ~90s (render / pipeline / categories / publish / ads / gemini)
 asset/reporter/              rakesh-vyas.png — the real cut-out. No reference assets.
 out/                         renders, ingested media, _fixtures/, gitignored
 ```

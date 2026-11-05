@@ -12,11 +12,10 @@ from typing import Protocol
 import httpx
 
 from app.config import settings
+from app.pipeline import openai_api
+from app.pipeline.gemini import first_available, generate
 
 SARVAM_URL = "https://api.sarvam.ai/speech-to-text"
-GEMINI_AUDIO_URL = (
-    "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-)
 
 
 class Transcriber(Protocol):
@@ -58,9 +57,9 @@ class GeminiTranscriber:
         "सिर्फ़ बोला गया पाठ लौटाओ।"
     )
 
-    def __init__(self, api_key: str, model: str) -> None:
+    def __init__(self, api_key: str, models: list[str]) -> None:
         self._key = api_key
-        self._model = model
+        self._models = models
 
     async def transcribe(self, audio: bytes, mime_type: str = "audio/ogg") -> str:
         payload = {
@@ -75,17 +74,30 @@ class GeminiTranscriber:
             ],
             "generationConfig": {"temperature": 0.0},
         }
-        async with httpx.AsyncClient(timeout=120) as client:
-            response = await client.post(
-                GEMINI_AUDIO_URL.format(model=self._model),
-                headers={"x-goog-api-key": self._key},
-                json=payload,
-            )
-            response.raise_for_status()
-            candidates = response.json().get("candidates") or []
-            if not candidates:
-                raise RuntimeError("Gemini returned no transcript (audio may be unsupported)")
-            return candidates[0]["content"]["parts"][0]["text"].strip()
+        data = await generate(self._key, self._models, payload, timeout=120)
+        candidates = data.get("candidates") or []
+        if not candidates:
+            raise RuntimeError("Gemini returned no transcript (audio may be unsupported)")
+        return candidates[0]["content"]["parts"][0]["text"].strip()
+
+
+class OpenAITranscriber:
+    def __init__(self, api_key: str, model: str) -> None:
+        self._key = api_key
+        self._model = model
+
+    async def transcribe(self, audio: bytes, mime_type: str = "audio/ogg") -> str:
+        return await openai_api.transcribe(self._key, self._model, audio, mime_type)
+
+
+class FallbackTranscriber:
+    """Tries each transcriber in order; see gemini.first_available."""
+
+    def __init__(self, transcribers: list[Transcriber]) -> None:
+        self._transcribers = transcribers
+
+    async def transcribe(self, audio: bytes, mime_type: str = "audio/ogg") -> str:
+        return await first_available(self._transcribers, lambda t: t.transcribe(audio, mime_type))
 
 
 class FakeTranscriber:
@@ -115,5 +127,10 @@ def get_transcriber() -> Transcriber:
     if settings.sarvam_api_key:
         return SarvamTranscriber(settings.sarvam_api_key, settings.sarvam_model)
     if settings.gemini_api_key:
-        return GeminiTranscriber(settings.gemini_api_key, settings.gemini_model)
+        chain: list[Transcriber] = [GeminiTranscriber(settings.gemini_api_key, [settings.gemini_model])]
+        if settings.openai_api_key:
+            chain.append(OpenAITranscriber(settings.openai_api_key, settings.openai_transcribe_model))
+        if settings.gemini_fallbacks:
+            chain.append(GeminiTranscriber(settings.gemini_api_key, settings.gemini_fallbacks))
+        return FallbackTranscriber(chain)
     return FakeTranscriber()

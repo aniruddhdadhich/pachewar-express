@@ -7,9 +7,17 @@ import io
 import pytest
 from PIL import Image
 
+from app.pipeline.gemini import ModelUnavailable
 from app.pipeline.glossary import Glossary, Term, TermType
 from app.pipeline.llm import CleanedNews, FakeCleaner
-from app.pipeline.orchestrator import BTN_APPROVE, BTN_CANCEL, BTN_CONFIRM, BTN_EDIT, Bot
+from app.pipeline.orchestrator import (
+    BTN_APPROVE,
+    BTN_CANCEL,
+    BTN_CONFIRM,
+    BTN_EDIT,
+    NEWS_UNAVAILABLE,
+    Bot,
+)
 from app.pipeline.session import DraftState, InMemorySessionStore
 from app.pipeline.stt import FakeTranscriber
 from app.publish.facebook import FakeFacebookPublisher
@@ -22,6 +30,7 @@ from app.render.samples import SAMPLE_ADVERTISER, SAMPLE_REPORTER
 from app.store.media import normalise_photo
 from app.whatsapp.client import FakeWhatsAppClient, verify_signature
 from app.whatsapp.types import MessageKind, parse_webhook
+from app.whatsapp.webhook import _safely_handle
 
 SENDER = "919999900000"
 
@@ -386,3 +395,46 @@ async def test_new_photos_after_a_pamphlet_start_a_fresh_story(
     assert len(draft.photos) == 1, "old story's photos leaked into the new one"
     assert draft.news is None and draft.transcript is None
     assert "नई खबर" in sent_bodies(client)
+
+
+class RefusingCleaner(FakeCleaner):
+    """Refuses `times` calls, as Gemini does with every model out of quota."""
+
+    def __init__(self, glossary: Glossary, times: int) -> None:
+        super().__init__(glossary)
+        self.times = times
+        self.transcripts: list[str] = []
+
+    async def clean(self, transcript: str, max_words: int = 120) -> CleanedNews:
+        if self.times:
+            self.times -= 1
+            raise ModelUnavailable("primary: 429")
+        self.transcripts.append(transcript)
+        return await super().clean(transcript, max_words)
+
+
+async def test_gemini_refusing_tells_him_the_truth_and_keeps_the_photos(bot, client):
+    bot.cleaner = RefusingCleaner(Glossary(), times=1)
+    await send_photos(bot, 2)
+    msg = inbound(MessageKind.TEXT, mid="t1", text="पचेवर में सड़क का उद्घाटन हुआ")
+
+    await _safely_handle(bot, msg)
+    assert NEWS_UNAVAILABLE in sent_bodies(client)
+    assert "कुछ गड़बड़" not in sent_bodies(client)
+    assert len(bot.sessions.get(SENDER).photos) == 2
+
+    await _safely_handle(bot, inbound(MessageKind.TEXT, mid="t2", text="पचेवर में सड़क का उद्घाटन हुआ"))
+    assert bot.sessions.get(SENDER).state is DraftState.AWAITING_APPROVAL
+
+
+async def test_a_refused_correction_is_not_applied_twice(bot):
+    bot.cleaner = RefusingCleaner(Glossary(), times=0)
+    await send_photos(bot, 1)
+    await bot.handle(inbound(MessageKind.TEXT, mid="t", text="मूल खबर"))
+    await bot.handle(inbound(MessageKind.BUTTON, mid="b", button_id=BTN_EDIT))
+
+    bot.cleaner.times = 1
+    await _safely_handle(bot, inbound(MessageKind.TEXT, mid="c1", text="नाम ठीक करें"))
+    await _safely_handle(bot, inbound(MessageKind.TEXT, mid="c2", text="नाम ठीक करें"))
+    # Across every call: a tighten() retry may follow with no correction in it.
+    assert max(t.count("नाम ठीक करें") for t in bot.cleaner.transcripts) == 1

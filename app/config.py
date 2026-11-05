@@ -31,6 +31,18 @@ class Settings(BaseSettings):
     # ── Gemini ──
     gemini_api_key: str = ""
     gemini_model: str = "gemini-2.5-flash"
+    # Tried in order when a model is out of quota or overloaded. Each model has
+    # its own daily quota. Comma-separated. Before adding one, check it stays
+    # faithful: gemini-3.1-flash-lite invented "मुख्य अतिथि" in a test story.
+    gemini_fallback_models: str = "gemini-2.5-flash-lite"
+
+    # ── OpenAI — first fallback once Gemini's free quota is gone ──
+    openai_api_key: str = ""
+    # Chosen on Hindi test notes, not price. gpt-4o-mini-transcribe and
+    # gpt-transcribe heard "नई सड़क" as "नए सरपंच"; gpt-4o-mini invented whole
+    # paragraphs. Re-test faithfulness before swapping either.
+    openai_transcribe_model: str = "gpt-4o-transcribe"
+    openai_text_model: str = "gpt-5.4-mini"
 
     # ── Distribution ──
     # Off by default: right now the only distribution channel is the WhatsApp
@@ -63,6 +75,10 @@ class Settings(BaseSettings):
 
     # Force fakes even when credentials exist (useful for tests).
     force_fakes: bool = False
+
+    @property
+    def gemini_fallbacks(self) -> list[str]:
+        return [m.strip() for m in self.gemini_fallback_models.split(",") if m.strip()]
 
     @property
     def use_fake_stt(self) -> bool:
