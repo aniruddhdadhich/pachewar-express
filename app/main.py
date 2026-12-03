@@ -96,6 +96,23 @@ async def diagnostics() -> dict[str, object]:
     else:
         checks["gemini"] = {"ok": False, "error": "not configured (using fake)"}
 
+    # ── OpenAI: the fallback. Reading one model costs nothing and proves the
+    # key works from this server — which Gemini's did not, on 2026-12-03. ──
+    if settings.openai_api_key:
+        try:
+            async with httpx.AsyncClient(timeout=15) as client:
+                r = await client.get(
+                    f"https://api.openai.com/v1/models/{settings.openai_text_model}",
+                    headers={"Authorization": f"Bearer {settings.openai_api_key}"},
+                )
+            checks["openai"] = (
+                {"ok": True, "model": settings.openai_text_model}
+                if r.status_code == 200
+                else {"ok": False, "error": r.text[:200]}
+            )
+        except Exception as exc:  # noqa: BLE001
+            checks["openai"] = {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+
     return {"ok": all(c.get("ok") for c in checks.values()), "checks": checks}
 
 

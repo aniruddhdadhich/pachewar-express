@@ -130,3 +130,33 @@ async def test_openai_is_told_the_format_by_filename(monkeypatch):
     text = await openai_api.transcribe("k", "m", b"a", "audio/ogg; codecs=opus")
     assert text == "नमस्ते"
     assert b'filename="note.ogg"' in bodies[0]
+
+
+async def test_google_refusing_the_location_hands_on_to_the_next_model(monkeypatch):
+    """Production, 2026-12-03: every Gemini call from Render got this 400, and
+    because a 400 raised at once, the OpenAI fallback was never tried."""
+    refused = {"error": {"code": 400, "status": "FAILED_PRECONDITION",
+                         "message": "User location is not supported for the API use."}}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if "primary" in request.url.path:
+            return httpx.Response(400, json=refused)
+        return httpx.Response(200, json=OK)
+
+    transport = httpx.MockTransport(handler)
+    monkeypatch.setattr(
+        gemini, "_client", lambda timeout: httpx.AsyncClient(timeout=timeout, transport=transport)
+    )
+    assert await generate("k", MODELS, {}, 5) == OK
+
+
+async def test_an_ordinary_bad_request_still_raises(monkeypatch):
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(400, json={"error": {"status": "INVALID_ARGUMENT"}})
+
+    transport = httpx.MockTransport(handler)
+    monkeypatch.setattr(
+        gemini, "_client", lambda timeout: httpx.AsyncClient(timeout=timeout, transport=transport)
+    )
+    with pytest.raises(httpx.HTTPStatusError):
+        await generate("k", MODELS, {}, 5)
